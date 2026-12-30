@@ -15,8 +15,18 @@ public class QuoteFinderTests
         Assert.Equal("pain\n  at rest", Source.Substring(span.Value.Start, span.Value.Length));
     }
 
+    [Fact]
+    public void Ignores_case_but_returns_the_original_text()
+    {
+        const string Source = "Seen today. The longest episode lasted 25 minutes.";
+
+        var span = QuoteFinder.Find(Source, "the longest episode");
+
+        Assert.NotNull(span);
+        Assert.Equal("The longest episode", Source.Substring(span.Value.Start, span.Value.Length));
+    }
+
     [Theory]
-    [InlineData("Pain at rest")]
     [InlineData("pain at rest, today")]
     [InlineData("pain rest")]
     [InlineData("   ")]

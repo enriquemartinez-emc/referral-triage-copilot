@@ -2,6 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 [assembly: AssemblyFixture(typeof(Triage.IntegrationTests.PostgresServer))]
@@ -28,13 +31,22 @@ public sealed class PostgresServer : IAsyncLifetime
 }
 
 /// <summary>The API running in memory against its own database. Create two on one database to test a restart.</summary>
-public sealed class TriageApp(string connectionString) : WebApplicationFactory<Program>
+public sealed class TriageApp(string connectionString, IChatClient? model = null)
+    : WebApplicationFactory<Program>
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() },
     };
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("ConnectionStrings:triage", connectionString);
+        // Tests must never call a real model, whatever is configured on this machine.
+        builder.UseSetting("Ai:Provider", "Replay");
+        if (model is not null)
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(model));
+        }
+    }
 }

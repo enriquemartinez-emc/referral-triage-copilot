@@ -33,7 +33,10 @@ public sealed class RecordingTests : IDisposable
             ModelId = "test-model",
             Usage = new UsageDetails { InputTokenCount = 3 },
         };
-        using var recorder = new RecordingChatClient(new StubChatClient(original), _directory);
+        using var recorder = new RecordingChatClient(
+            new StubChatClient(() => original),
+            _directory
+        );
         await recorder.GetResponseAsync(Messages, cancellationToken: Token);
 
         using var replay = new ReplayChatClient(_directory);
@@ -84,24 +87,5 @@ public sealed class RecordingTests : IDisposable
         );
 
         Assert.Contains("Groq:ApiKey", error.Message, StringComparison.Ordinal);
-    }
-
-    private sealed class StubChatClient(ChatResponse response) : IChatClient
-    {
-        public Task<ChatResponse> GetResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default
-        ) => Task.FromResult(response);
-
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default
-        ) => throw new NotSupportedException();
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose() { }
     }
 }

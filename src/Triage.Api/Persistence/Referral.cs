@@ -1,8 +1,16 @@
+using Triage.Core.Workflow;
+
 namespace Triage.Api.Persistence;
 
 public enum ReferralStatus
 {
     New,
+    Processing,
+    AwaitingDecision,
+    Decided,
+
+    /// <summary>The model could not be reached. Triage can be started again.</summary>
+    Failed,
 }
 
 /// <summary>A referral letter and its progress through triage.</summary>
@@ -21,4 +29,37 @@ public sealed class Referral
     public required string LetterText { get; init; }
 
     public ReferralStatus Status { get; set; } = ReferralStatus.New;
+
+    /// <summary>The workflow run that holds this referral's checkpoints.</summary>
+    public string? SessionId { get; set; }
+
+    public TriageReview? Review { get; set; }
+
+    public ClinicianDecision? Decision { get; set; }
+}
+
+/// <summary>One step in a referral's history. Holds no letter text or model output.</summary>
+public sealed class TriageEvent
+{
+    public long Id { get; init; }
+
+    public required string ReferralId { get; init; }
+
+    public required ReferralStatus Status { get; init; }
+
+    public required DateTimeOffset At { get; init; }
+}
+
+/// <summary>Saved workflow state, so a run can wait for a clinician across restarts.</summary>
+public sealed class WorkflowCheckpoint
+{
+    public long Id { get; init; }
+
+    public required string SessionId { get; init; }
+
+    public required string CheckpointId { get; init; }
+
+    public string? ParentId { get; init; }
+
+    public required string State { get; init; }
 }

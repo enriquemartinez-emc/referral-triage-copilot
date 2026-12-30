@@ -17,14 +17,18 @@ public sealed class AiOptions
 
     public string Model { get; set; } = "openai/gpt-oss-120b";
 
+    /// <summary>Any OpenAI-compatible service. Defaults to Groq.</summary>
+    public Uri Endpoint { get; set; } = new("https://api.groq.com/openai/v1");
+
+    /// <summary>Low by default, because the free quota is small.</summary>
+    public int MaxRetries { get; set; } = 1;
+
     /// <summary>When set, real responses are also saved here for replay.</summary>
     public string? RecordTo { get; set; }
 }
 
 public static class ChatClientFactory
 {
-    private static readonly Uri GroqEndpoint = new("https://api.groq.com/openai/v1");
-
     public static IChatClient Create(
         AiOptions options,
         string? groqApiKey,
@@ -60,10 +64,9 @@ public static class ChatClientFactory
             new ApiKeyCredential(apiKey),
             new OpenAIClientOptions
             {
-                Endpoint = GroqEndpoint,
+                Endpoint = options.Endpoint,
                 NetworkTimeout = TimeSpan.FromSeconds(60),
-                // One retry only: the free quota is small.
-                RetryPolicy = new ClientRetryPolicy(maxRetries: 1),
+                RetryPolicy = new ClientRetryPolicy(options.MaxRetries),
             }
         ).GetChatClient(options.Model).AsIChatClient();
 

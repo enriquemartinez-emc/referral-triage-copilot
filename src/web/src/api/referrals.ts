@@ -1,5 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
 
+export type ReferralStatus = 'New' | 'Processing' | 'AwaitingDecision' | 'Decided' | 'Failed';
+export type Outcome = 'Triage' | 'NeedsInformation';
+export type Urgency = 'Routine' | 'Urgent' | 'Emergency';
+
 export interface ReferralSummary {
   id: string;
   patientId: string;
@@ -7,20 +11,89 @@ export interface ReferralSummary {
   subject: string;
   from: string;
   receivedAt: string;
+  status: ReferralStatus;
+  /** The clinician's decision, or the proposal while there is no decision. */
+  outcome: Outcome | null;
+  urgency: Urgency | null;
+}
+
+export interface Proposal {
+  outcome: Outcome;
+  urgency: Urgency | null;
+  specialty: string;
+  rationale: string;
+  missingInformation: string[];
+}
+
+export interface Box {
+  start: number;
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface Citation {
+  quote: string;
+  start: number;
+  length: number;
+  boxes: Box[];
+}
+
+export interface Decision {
+  action: 'Approve' | 'Override';
+  outcome: Outcome;
+  urgency: Urgency | null;
+  reason: string | null;
+  decidedBy: string;
+  decidedAt: string;
 }
 
 export interface ReferralDetail {
   summary: ReferralSummary;
   letterText: string;
+  hasPdf: boolean;
+  /** `proposal` is null when the model's answer failed the checks. */
+  review: { proposal: Proposal | null; problems: string[] } | null;
+  citations: Citation[];
+  decision: Decision | null;
 }
 
-async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal });
-  if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`);
-  }
-  return response.json() as Promise<T>;
+export interface PatientOption {
+  id: string;
+  name: string;
 }
+
+export type DecisionRequest =
+  | { action: 'Approve' }
+  | { action: 'Override'; outcome: Outcome; urgency: Urgency | null; reason: string };
+
+/** An error whose message was written for the user. */
+export class ApiError extends Error {}
+
+async function send(path: string, init: RequestInit): Promise<Response> {
+  const response = await fetch(path, init);
+  if (response.ok) {
+    return response;
+  }
+
+  const problem = (await response.json().catch(() => null)) as {
+    detail?: string;
+    errors?: Record<string, string[]>;
+  } | null;
+  const message = problem?.errors
+    ? Object.values(problem.errors).flat().join(' ')
+    : problem?.detail;
+  throw message
+    ? new ApiError(message)
+    : new Error(`Request failed with status ${response.status}`);
+}
+
+const getJson = async <T>(path: string, signal: AbortSignal) =>
+  (await send(path, { signal })).json() as Promise<T>;
+
+export const referralUrl = (id: string) => `/api/referrals/${encodeURIComponent(id)}`;
 
 export const referralsQuery = queryOptions({
   queryKey: ['referrals'],
@@ -30,6 +103,22 @@ export const referralsQuery = queryOptions({
 export const referralQuery = (id: string) =>
   queryOptions({
     queryKey: ['referrals', id],
-    queryFn: ({ signal }) =>
-      getJson<ReferralDetail>(`/api/referrals/${encodeURIComponent(id)}`, signal),
+    queryFn: ({ signal }) => getJson<ReferralDetail>(referralUrl(id), signal),
   });
+
+export const patientsQuery = queryOptions({
+  queryKey: ['patients'],
+  queryFn: ({ signal }) => getJson<PatientOption[]>('/api/patients', signal),
+});
+
+export const startTriage = (id: string) => send(`${referralUrl(id)}/triage`, { method: 'POST' });
+
+export const decide = (id: string, request: DecisionRequest) =>
+  send(`${referralUrl(id)}/decision`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+
+export const addReferral = async (form: FormData) =>
+  (await send('/api/referrals', { method: 'POST', body: form })).json() as Promise<{ id: string }>;

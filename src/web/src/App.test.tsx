@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { App } from './App';
@@ -11,10 +11,46 @@ const summary = {
   subject: 'Chest pain on exertion',
   from: 'Dr Priya Holt',
   receivedAt: '2026-12-28T08:42:00Z',
+  status: 'New',
+  outcome: null,
+  urgency: null,
 };
 
+const detail = {
+  summary,
+  letterText: 'She has chest pain at rest. Pulse 94.',
+  hasPdf: false,
+  review: null,
+  citations: [],
+  decision: null,
+};
+
+const awaiting = {
+  ...detail,
+  summary: { ...summary, status: 'AwaitingDecision' },
+  review: {
+    proposal: {
+      outcome: 'Triage',
+      urgency: 'Emergency',
+      specialty: 'Cardiology',
+      rationale: 'Pain at rest.',
+      missingInformation: [],
+    },
+    problems: [],
+  },
+  citations: [
+    { quote: 'chest pain at rest', start: 8, length: 18, boxes: [] },
+    { quote: 'Pulse 94', start: 28, length: 8, boxes: [] },
+  ],
+};
+
+const fetchMock = vi.fn<typeof fetch>();
+
 function renderAt(path: string, response: Response) {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+  vi.stubGlobal(
+    'fetch',
+    fetchMock.mockImplementation(async () => response.clone()),
+  );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -28,6 +64,7 @@ function renderAt(path: string, response: Response) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  fetchMock.mockReset();
 });
 
 test('the inbox links to each referral', async () => {
@@ -38,7 +75,7 @@ test('the inbox links to each referral', async () => {
 
 test('letter text is shown as plain text, never as HTML', async () => {
   const letterText = 'Pain <img src=x onerror=alert(1)> at rest';
-  renderAt('/referrals/R-001', Response.json({ summary, letterText }));
+  renderAt('/referrals/R-001', Response.json({ ...detail, letterText }));
   expect(await screen.findByText(letterText)).toBeInTheDocument();
   expect(document.querySelector('img')).toBeNull();
 });
@@ -47,4 +84,29 @@ test('a failed request offers a retry', async () => {
   renderAt('/', new Response(null, { status: 500 }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/could not load the inbox/i);
   expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+});
+
+test('selecting a quote highlights it in the letter', async () => {
+  renderAt('/referrals/R-001', Response.json(awaiting));
+  fireEvent.click(await screen.findByRole('button', { name: /pulse 94/i }));
+  expect(document.querySelector('mark')).toHaveTextContent('Pulse 94');
+});
+
+test('approving sends no urgency, so the server uses the stored proposal', async () => {
+  renderAt('/referrals/R-001', Response.json(awaiting));
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve: Emergency' }));
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/referrals/R-001/decision',
+      expect.objectContaining({ body: '{"action":"Approve"}' }),
+    ),
+  );
+});
+
+test('without a valid proposal the clinician can only decide themselves', async () => {
+  const review = { proposal: null, problems: ['The answer could not be read.'] };
+  renderAt('/referrals/R-001', Response.json({ ...awaiting, review, citations: [] }));
+  expect(await screen.findByText('The answer could not be read.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Reason')).toBeRequired();
+  expect(screen.queryByRole('button', { name: /approve/i })).toBeNull();
 });

@@ -1,15 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { referralQuery } from '@/api/referrals';
+import { referralQuery, referralUrl } from '@/api/referrals';
 import { LoadError } from '@/components/LoadError';
+import { LetterText } from '@/components/referral/LetterText';
+import { TriagePanel } from '@/components/referral/TriagePanel';
+import { StatusBadge } from '@/components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/format';
 
+// Loaded only when needed, because the PDF viewer is large.
+const LetterPdf = lazy(() => import('@/components/referral/LetterPdf'));
+
 export function ReferralPage() {
   const { id = '' } = useParams();
   const { data, isPending, isError, refetch } = useQuery(referralQuery(id));
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const selected = data?.citations[selectedIndex];
 
   return (
     <>
@@ -36,17 +45,24 @@ export function ReferralPage() {
                 <CardTitle>Letter from {data.summary.from}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="leading-relaxed whitespace-pre-line">{data.letterText}</p>
+                {data.hasPdf ? (
+                  <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+                    <LetterPdf url={`${referralUrl(id)}/pdf`} highlight={selected} />
+                  </Suspense>
+                ) : (
+                  <LetterText text={data.letterText} highlight={selected} />
+                )}
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Triage proposal</CardTitle>
+                <CardTitle className="flex items-center justify-between gap-2">
+                  Triage
+                  <StatusBadge status={data.summary.status} />
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">
-                  No proposal yet. The triage workflow is not connected in this version.
-                </p>
+                <TriagePanel referral={data} selected={selected} onSelect={setSelectedIndex} />
               </CardContent>
             </Card>
           </div>

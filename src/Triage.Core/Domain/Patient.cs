@@ -8,8 +8,15 @@ public sealed record Patient(
     IReadOnlyList<string> Conditions,
     IReadOnlyList<string> Allergies,
     IReadOnlyList<Medication> Medications,
-    IReadOnlyList<LabResult> Results);
+    IReadOnlyList<LabResult> Results
+);
 
 public sealed record Medication(string Name, string Dose, DateOnly Started);
 
-public sealed record LabResult(string Test, string Value, string Unit, DateOnly TakenOn, bool Abnormal);
+public sealed record LabResult(
+    string Test,
+    string Value,
+    string Unit,
+    DateOnly TakenOn,
+    bool Abnormal
+);

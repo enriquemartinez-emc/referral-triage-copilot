@@ -15,7 +15,8 @@ public sealed class SyntheticData
     private SyntheticData(
         IReadOnlyDictionary<string, Patient> patients,
         IReadOnlyDictionary<string, ReferralLetter> letters,
-        IReadOnlyDictionary<string, Guideline> guidelines)
+        IReadOnlyDictionary<string, Guideline> guidelines
+    )
     {
         Patients = patients;
         Letters = letters;
@@ -30,21 +31,30 @@ public sealed class SyntheticData
 
     public static SyntheticData Load(string directory)
     {
-        var patients = Read<Patient>(Path.Combine(directory, "patients.json")).ToDictionary(p => p.Id);
+        var patients = Read<Patient>(Path.Combine(directory, "patients.json"))
+            .ToDictionary(p => p.Id);
 
         var lettersDirectory = Path.Combine(directory, "letters");
         var letters = Read<LetterEntry>(Path.Combine(lettersDirectory, "index.json"))
             .Select(e => new ReferralLetter(
-                e.Id, e.PatientId, e.Subject, e.From, e.ReceivedAt,
-                File.ReadAllText(Path.Combine(lettersDirectory, $"{e.Id}.txt"))))
+                e.Id,
+                e.PatientId,
+                e.Subject,
+                e.From,
+                e.ReceivedAt,
+                File.ReadAllText(Path.Combine(lettersDirectory, $"{e.Id}.txt"))
+            ))
             .ToDictionary(l => l.Id);
 
         foreach (var letter in letters.Values.Where(l => !patients.ContainsKey(l.PatientId)))
         {
-            throw new InvalidDataException($"Letter {letter.Id} refers to unknown patient {letter.PatientId}.");
+            throw new InvalidDataException(
+                $"Letter {letter.Id} refers to unknown patient {letter.PatientId}."
+            );
         }
 
-        var guidelines = Directory.EnumerateFiles(Path.Combine(directory, "guidelines"), "*.md")
+        var guidelines = Directory
+            .EnumerateFiles(Path.Combine(directory, "guidelines"), "*.md")
             .Select(ReadGuideline)
             .ToDictionary(g => g.Id);
 
@@ -65,5 +75,10 @@ public sealed class SyntheticData
     }
 
     private sealed record LetterEntry(
-        string Id, string PatientId, string Subject, string From, DateTimeOffset ReceivedAt);
+        string Id,
+        string PatientId,
+        string Subject,
+        string From,
+        DateTimeOffset ReceivedAt
+    );
 }

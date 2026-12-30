@@ -11,6 +11,10 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="../../data/**" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="../../evals/cases.json" LinkBase="evals" CopyToOutputDirectory="PreserveNewest" />
+    <Content
+      Include="../../evals/cases.json"
+      LinkBase="evals"
+      CopyToOutputDirectory="PreserveNewest"
+    />
   </ItemGroup>
 </Project>

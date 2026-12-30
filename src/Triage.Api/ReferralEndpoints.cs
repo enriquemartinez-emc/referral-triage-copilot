@@ -4,7 +4,13 @@ using Triage.Core.Data;
 namespace Triage.Api;
 
 public sealed record ReferralSummary(
-    string Id, string PatientId, string PatientName, string Subject, string From, DateTimeOffset ReceivedAt);
+    string Id,
+    string PatientId,
+    string PatientName,
+    string Subject,
+    string From,
+    DateTimeOffset ReceivedAt
+);
 
 public sealed record ReferralDetail(ReferralSummary Summary, string LetterText);
 
@@ -18,10 +24,11 @@ public static class ReferralEndpoints
     }
 
     private static Ok<List<ReferralSummary>> List(SyntheticData data) =>
-        TypedResults.Ok(data.Letters.Keys
-            .Select(id => Summarize(data, id))
-            .OrderByDescending(r => r.ReceivedAt)
-            .ToList());
+        TypedResults.Ok(
+            data.Letters.Keys.Select(id => Summarize(data, id))
+                .OrderByDescending(r => r.ReceivedAt)
+                .ToList()
+        );
 
     private static Results<Ok<ReferralDetail>, NotFound> Get(string id, SyntheticData data) =>
         data.Letters.TryGetValue(id, out var letter)
@@ -32,7 +39,12 @@ public static class ReferralEndpoints
     {
         var letter = data.Letters[id];
         return new ReferralSummary(
-            letter.Id, letter.PatientId, data.Patients[letter.PatientId].Name,
-            letter.Subject, letter.From, letter.ReceivedAt);
+            letter.Id,
+            letter.PatientId,
+            data.Patients[letter.PatientId].Name,
+            letter.Subject,
+            letter.From,
+            letter.ReceivedAt
+        );
     }
 }

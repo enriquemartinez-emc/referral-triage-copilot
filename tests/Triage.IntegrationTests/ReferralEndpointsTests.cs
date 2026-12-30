@@ -1,14 +1,23 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Triage.Api;
 
 namespace Triage.IntegrationTests;
 
-public class ReferralEndpointsTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class ReferralEndpointsTests : IDisposable
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly string _database;
+    private readonly TriageApp _app;
+    private readonly HttpClient _client;
+
+    public ReferralEndpointsTests(PostgresServer postgres)
+    {
+        _database = postgres.NewDatabase();
+        _app = new TriageApp(_database);
+        _client = _app.CreateClient();
+    }
+
+    public void Dispose() => _app.Dispose();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -17,6 +26,7 @@ public class ReferralEndpointsTests(WebApplicationFactory<Program> factory)
     {
         var referrals = await _client.GetFromJsonAsync<List<ReferralSummary>>(
             "/api/referrals",
+            TriageApp.Json,
             Token
         );
 
@@ -30,12 +40,25 @@ public class ReferralEndpointsTests(WebApplicationFactory<Program> factory)
     {
         var referral = await _client.GetFromJsonAsync<ReferralDetail>(
             "/api/referrals/R-001",
+            TriageApp.Json,
             Token
         );
 
         Assert.NotNull(referral);
         Assert.Equal("Astrid Fjellheim", referral.Summary.PatientName);
         Assert.Contains("chest tightness", referral.LetterText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Restarting_keeps_one_copy_of_each_letter()
+    {
+        await using var restarted = new TriageApp(_database);
+
+        var referrals = await restarted
+            .CreateClient()
+            .GetFromJsonAsync<List<ReferralSummary>>("/api/referrals", TriageApp.Json, Token);
+
+        Assert.Equal(12, referrals!.Count);
     }
 
     [Theory]

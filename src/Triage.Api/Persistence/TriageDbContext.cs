@@ -1,12 +1,16 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Triage.Core.Letters;
 
 namespace Triage.Api.Persistence;
 
 public sealed class TriageDbContext(DbContextOptions<TriageDbContext> options) : DbContext(options)
 {
     public DbSet<Referral> Referrals => Set<Referral>();
+
+    public DbSet<LetterPdf> Pdfs => Set<LetterPdf>();
 
     public DbSet<TriageEvent> Events => Set<TriageEvent>();
 
@@ -25,6 +29,28 @@ public sealed class TriageDbContext(DbContextOptions<TriageDbContext> options) :
             StoreAsJson(referral.Property(r => r.Review));
             StoreAsJson(referral.Property(r => r.Decision));
             referral.HasIndex(r => r.ReceivedAt);
+        });
+
+        modelBuilder.Entity<LetterPdf>(pdf =>
+        {
+            pdf.HasKey(p => p.ReferralId);
+            pdf.HasOne<Referral>().WithOne().HasForeignKey<LetterPdf>(p => p.ReferralId);
+            pdf.Property(p => p.Words)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    words => JsonSerializer.Serialize(words, JsonSerializerOptions.Web),
+                    json =>
+                        JsonSerializer.Deserialize<List<LetterWord>>(
+                            json,
+                            JsonSerializerOptions.Web
+                        )!,
+                    // Words are written once and never changed, so comparing references is enough.
+                    new ValueComparer<IReadOnlyList<LetterWord>>(
+                        (a, b) => ReferenceEquals(a, b),
+                        words => words.Count,
+                        words => words
+                    )
+                );
         });
 
         modelBuilder.Entity<TriageEvent>(triageEvent =>

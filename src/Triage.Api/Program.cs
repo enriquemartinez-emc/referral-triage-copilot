@@ -56,6 +56,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapDefaultEndpoints();
 app.MapReferrals();
+app.MapLetterUpload();
 
 // Unknown API routes must stay 404 instead of returning the frontend.
 app.MapFallback("/api/{**path}", () => Results.NotFound());

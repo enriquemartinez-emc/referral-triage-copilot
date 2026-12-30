@@ -86,6 +86,21 @@ public class TriageWorkflowTests
     }
 
     [Fact]
+    public async Task A_letter_without_text_goes_to_manual_review_without_asking_the_model()
+    {
+        var workflow = Workflow(() => throw new InvalidOperationException("Model called"));
+
+        var review = await workflow.StartAsync(Letter with { Text = " \n" }, "s1", Token);
+
+        Assert.Null(review.Proposal);
+        Assert.Contains(
+            "no readable text",
+            Assert.Single(review.Problems),
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public async Task A_model_failure_is_reported_and_not_turned_into_a_review() =>
         await Assert.ThrowsAnyAsync<Exception>(() =>
             Workflow(() => throw new HttpRequestException("down")).StartAsync(Letter, "s1", Token)

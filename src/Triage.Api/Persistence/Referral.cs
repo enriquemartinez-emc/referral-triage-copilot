@@ -1,3 +1,4 @@
+using Triage.Core.Letters;
 using Triage.Core.Workflow;
 
 namespace Triage.Api.Persistence;
@@ -36,6 +37,16 @@ public sealed class Referral
     public TriageReview? Review { get; set; }
 
     public ClinicianDecision? Decision { get; set; }
+}
+
+/// <summary>The PDF a letter was read from. Kept apart from the referral so lists do not load it.</summary>
+public sealed class LetterPdf
+{
+    public required string ReferralId { get; init; }
+
+    public required byte[] Content { get; init; }
+
+    public required IReadOnlyList<LetterWord> Words { get; init; }
 }
 
 /// <summary>One step in a referral's history. Holds no letter text or model output.</summary>

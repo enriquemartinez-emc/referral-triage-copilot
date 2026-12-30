@@ -22,6 +22,24 @@ namespace Triage.Api.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Triage.Api.Persistence.LetterPdf", b =>
+                {
+                    b.Property<string>("ReferralId")
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Words")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("ReferralId");
+
+                    b.ToTable("Pdfs");
+                });
+
             modelBuilder.Entity("Triage.Api.Persistence.Referral", b =>
                 {
                     b.Property<string>("Id")
@@ -131,6 +149,15 @@ namespace Triage.Api.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Checkpoints");
+                });
+
+            modelBuilder.Entity("Triage.Api.Persistence.LetterPdf", b =>
+                {
+                    b.HasOne("Triage.Api.Persistence.Referral", null)
+                        .WithOne()
+                        .HasForeignKey("Triage.Api.Persistence.LetterPdf", "ReferralId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Triage.Api.Persistence.TriageEvent", b =>

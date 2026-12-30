@@ -12,6 +12,7 @@ COPY src/Triage.Core src/Triage.Core
 COPY src/Triage.ServiceDefaults src/Triage.ServiceDefaults
 COPY src/Triage.Api src/Triage.Api
 COPY data data
+COPY recordings recordings
 RUN dotnet publish src/Triage.Api -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Triage.slnx
+      - run: dotnet format Triage.slnx --verify-no-changes --no-restore
+      - run: dotnet build Triage.slnx -c Release --no-restore
+      - run: dotnet test --solution Triage.slnx -c Release --no-build
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach
+      - name: Wait for the app and check it serves the API and the frontend
+        run: |
+          curl --retry 30 --retry-delay 1 --retry-all-errors --silent --fail http://localhost:8080/health
+          curl --silent --fail http://localhost:8080/api/referrals | grep --quiet R-001
+          curl --silent --fail http://localhost:8080/ | grep --quiet 'id="root"'
+      - if: failure()
+        run: docker compose logs

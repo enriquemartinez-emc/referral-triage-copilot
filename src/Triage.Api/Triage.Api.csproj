@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Triage.Core/Triage.Core.csproj" />
+    <ProjectReference Include="../Triage.ServiceDefaults/Triage.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../data/**" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

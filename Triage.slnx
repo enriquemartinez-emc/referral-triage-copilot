@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Triage.Api/Triage.Api.csproj" />
+    <Project Path="src/Triage.AppHost/Triage.AppHost.csproj" />
+    <Project Path="src/Triage.Core/Triage.Core.csproj" />
+    <Project Path="src/Triage.ServiceDefaults/Triage.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Triage.IntegrationTests/Triage.IntegrationTests.csproj" />
+    <Project Path="tests/Triage.UnitTests/Triage.UnitTests.csproj" />
+  </Folder>
+</Solution>

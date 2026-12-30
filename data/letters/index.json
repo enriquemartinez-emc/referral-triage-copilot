@@ -1,0 +1,86 @@
+[
+  {
+    "id": "R-001",
+    "patientId": "DEMO-001",
+    "subject": "Chest pain on exertion, now at rest",
+    "from": "Dr Priya Holt, Fernhill Practice",
+    "receivedAt": "2026-12-28T08:42:00Z"
+  },
+  {
+    "id": "R-002",
+    "patientId": "DEMO-002",
+    "subject": "Long-standing migraine, preventive treatment",
+    "from": "Dr Sam Okafor, Mill Lane Surgery",
+    "receivedAt": "2026-12-27T14:10:00Z"
+  },
+  {
+    "id": "R-003",
+    "patientId": "DEMO-003",
+    "subject": "Tiredness and dark stools",
+    "from": "Dr Lena Marsh, Harbour Medical Centre",
+    "receivedAt": "2026-12-28T09:55:00Z"
+  },
+  {
+    "id": "R-004",
+    "patientId": "DEMO-004",
+    "subject": "Back pain with new leg weakness",
+    "from": "Dr Priya Holt, Fernhill Practice",
+    "receivedAt": "2026-12-28T11:20:00Z"
+  },
+  {
+    "id": "R-005",
+    "patientId": "DEMO-005",
+    "subject": "Recurrent cough at night",
+    "from": "Nurse Practitioner Joel Abara, Mill Lane Surgery",
+    "receivedAt": "2026-12-23T10:05:00Z"
+  },
+  {
+    "id": "R-006",
+    "patientId": "DEMO-006",
+    "subject": "Changing mole on the back",
+    "from": "Dr Lena Marsh, Harbour Medical Centre",
+    "receivedAt": "2026-12-22T15:30:00Z"
+  },
+  {
+    "id": "R-007",
+    "patientId": "DEMO-007",
+    "subject": "New mid-back pain",
+    "from": "Dr Sam Okafor, Mill Lane Surgery",
+    "receivedAt": "2026-12-19T09:15:00Z"
+  },
+  {
+    "id": "R-008",
+    "patientId": "DEMO-008",
+    "subject": "Bloating and loose stools",
+    "from": "Dr Priya Holt, Fernhill Practice",
+    "receivedAt": "2026-12-18T13:45:00Z"
+  },
+  {
+    "id": "R-009",
+    "patientId": "DEMO-009",
+    "subject": "Worsening breathlessness and ankle swelling",
+    "from": "Dr Lena Marsh, Harbour Medical Centre",
+    "receivedAt": "2026-12-24T08:20:00Z"
+  },
+  {
+    "id": "R-010",
+    "patientId": "DEMO-010",
+    "subject": "Headaches",
+    "from": "Dr Sam Okafor, Mill Lane Surgery",
+    "receivedAt": "2026-12-21T16:50:00Z"
+  },
+  {
+    "id": "R-011",
+    "patientId": "DEMO-002",
+    "subject": "Sudden severe headache",
+    "from": "Dr Lena Marsh, Harbour Medical Centre",
+    "receivedAt": "2026-12-28T12:35:00Z"
+  },
+  {
+    "id": "R-012",
+    "patientId": "DEMO-008",
+    "subject": "Shortness of breath after a long flight",
+    "from": "Nurse Practitioner Joel Abara, Mill Lane Surgery",
+    "receivedAt": "2026-12-28T10:30:00Z"
+  }
+]

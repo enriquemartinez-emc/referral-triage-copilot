@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Triage.Core/Triage.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../data/**" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../evals/cases.json" LinkBase="evals" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

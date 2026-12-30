@@ -1,0 +1,276 @@
+[
+  {
+    "id": "DEMO-001",
+    "name": "Astrid Fjellheim",
+    "dateOfBirth": "1961-03-14",
+    "sex": "female",
+    "conditions": [
+      "Hypertension",
+      "Type 2 diabetes"
+    ],
+    "allergies": [
+      "Penicillin"
+    ],
+    "medications": [
+      {
+        "name": "Amlodipine",
+        "dose": "5 mg once daily",
+        "started": "2019-05-02"
+      },
+      {
+        "name": "Metformin",
+        "dose": "1 g twice daily",
+        "started": "2020-01-20"
+      }
+    ],
+    "results": [
+      {
+        "test": "HbA1c",
+        "value": "61",
+        "unit": "mmol/mol",
+        "takenOn": "2026-10-05",
+        "abnormal": true
+      },
+      {
+        "test": "Creatinine",
+        "value": "78",
+        "unit": "umol/L",
+        "takenOn": "2026-10-05",
+        "abnormal": false
+      }
+    ]
+  },
+  {
+    "id": "DEMO-002",
+    "name": "Tobias Quill",
+    "dateOfBirth": "1988-07-22",
+    "sex": "male",
+    "conditions": [
+      "Migraine"
+    ],
+    "allergies": [],
+    "medications": [
+      {
+        "name": "Sumatriptan",
+        "dose": "50 mg as needed",
+        "started": "2017-09-11"
+      }
+    ],
+    "results": [
+      {
+        "test": "Haemoglobin",
+        "value": "148",
+        "unit": "g/L",
+        "takenOn": "2025-11-18",
+        "abnormal": false
+      }
+    ]
+  },
+  {
+    "id": "DEMO-003",
+    "name": "Marguerite Osei",
+    "dateOfBirth": "1954-11-30",
+    "sex": "female",
+    "conditions": [
+      "Atrial fibrillation",
+      "Osteoarthritis"
+    ],
+    "allergies": [],
+    "medications": [
+      {
+        "name": "Apixaban",
+        "dose": "5 mg twice daily",
+        "started": "2023-02-14"
+      },
+      {
+        "name": "Naproxen",
+        "dose": "250 mg twice daily",
+        "started": "2026-11-20"
+      }
+    ],
+    "results": [
+      {
+        "test": "Haemoglobin",
+        "value": "96",
+        "unit": "g/L",
+        "takenOn": "2026-12-10",
+        "abnormal": true
+      },
+      {
+        "test": "Haemoglobin",
+        "value": "129",
+        "unit": "g/L",
+        "takenOn": "2026-05-04",
+        "abnormal": false
+      }
+    ]
+  },
+  {
+    "id": "DEMO-004",
+    "name": "Idris Calloway",
+    "dateOfBirth": "1979-01-09",
+    "sex": "male",
+    "conditions": [
+      "Chronic low back pain"
+    ],
+    "allergies": [],
+    "medications": [
+      {
+        "name": "Paracetamol",
+        "dose": "1 g as needed",
+        "started": "2022-06-01"
+      }
+    ],
+    "results": []
+  },
+  {
+    "id": "DEMO-005",
+    "name": "Yuki Brannigan",
+    "dateOfBirth": "1995-05-17",
+    "sex": "female",
+    "conditions": [
+      "Asthma"
+    ],
+    "allergies": [
+      "Aspirin"
+    ],
+    "medications": [
+      {
+        "name": "Budesonide/formoterol inhaler",
+        "dose": "200/6 mcg twice daily",
+        "started": "2021-03-08"
+      }
+    ],
+    "results": [
+      {
+        "test": "Peak flow",
+        "value": "430",
+        "unit": "L/min",
+        "takenOn": "2026-09-15",
+        "abnormal": false
+      }
+    ]
+  },
+  {
+    "id": "DEMO-006",
+    "name": "Henrik Adeyemi",
+    "dateOfBirth": "1966-09-03",
+    "sex": "male",
+    "conditions": [
+      "Fair skin, multiple naevi"
+    ],
+    "allergies": [],
+    "medications": [],
+    "results": []
+  },
+  {
+    "id": "DEMO-007",
+    "name": "Salma Lindqvist",
+    "dateOfBirth": "1972-12-25",
+    "sex": "female",
+    "conditions": [
+      "Previous breast cancer (2021)"
+    ],
+    "allergies": [],
+    "medications": [
+      {
+        "name": "Tamoxifen",
+        "dose": "20 mg once daily",
+        "started": "2021-10-01"
+      }
+    ],
+    "results": [
+      {
+        "test": "Alkaline phosphatase",
+        "value": "212",
+        "unit": "U/L",
+        "takenOn": "2026-12-14",
+        "abnormal": true
+      }
+    ]
+  },
+  {
+    "id": "DEMO-008",
+    "name": "Oskar Venkataraman",
+    "dateOfBirth": "1990-02-28",
+    "sex": "male",
+    "conditions": [],
+    "allergies": [],
+    "medications": [],
+    "results": [
+      {
+        "test": "Faecal calprotectin",
+        "value": "38",
+        "unit": "ug/g",
+        "takenOn": "2026-11-27",
+        "abnormal": false
+      },
+      {
+        "test": "Haemoglobin",
+        "value": "151",
+        "unit": "g/L",
+        "takenOn": "2026-11-27",
+        "abnormal": false
+      }
+    ]
+  },
+  {
+    "id": "DEMO-009",
+    "name": "Beatrix Nakamura",
+    "dateOfBirth": "1949-06-11",
+    "sex": "female",
+    "conditions": [
+      "Heart failure",
+      "Chronic kidney disease stage 3"
+    ],
+    "allergies": [
+      "Trimethoprim"
+    ],
+    "medications": [
+      {
+        "name": "Furosemide",
+        "dose": "40 mg once daily",
+        "started": "2024-08-19"
+      },
+      {
+        "name": "Bisoprolol",
+        "dose": "2.5 mg once daily",
+        "started": "2024-08-19"
+      }
+    ],
+    "results": [
+      {
+        "test": "NT-proBNP",
+        "value": "3450",
+        "unit": "ng/L",
+        "takenOn": "2026-12-15",
+        "abnormal": true
+      },
+      {
+        "test": "eGFR",
+        "value": "41",
+        "unit": "mL/min/1.73m2",
+        "takenOn": "2026-12-15",
+        "abnormal": true
+      }
+    ]
+  },
+  {
+    "id": "DEMO-010",
+    "name": "Leopold Achterberg",
+    "dateOfBirth": "1983-08-08",
+    "sex": "male",
+    "conditions": [
+      "Hypertension"
+    ],
+    "allergies": [],
+    "medications": [
+      {
+        "name": "Ramipril",
+        "dose": "5 mg once daily",
+        "started": "2025-03-12"
+      }
+    ],
+    "results": []
+  }
+]

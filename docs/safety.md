@@ -32,6 +32,7 @@ cases follow in milestone 5.
 ## What a real product would still need
 - Login and roles. Every decision here is made by the same "Demo clinician".
 - Login and encryption between the services. The clinical server trusts anyone who can reach it.
+- A separate worker service with a shared queue. The agent runs inside the API, so only one copy of the API can run.
 - Rules for how long data is kept, and for deletion requests. The history cannot be deleted today.
 - Rules reviewed by clinicians, and tests on real, properly approved data.
 - Legal review of data protection and medical device rules.

@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
 export type ReferralStatus = 'New' | 'Processing' | 'AwaitingDecision' | 'Decided' | 'Failed';
 export type Outcome = 'Triage' | 'NeedsInformation';
@@ -17,6 +17,12 @@ export interface ReferralSummary {
   /** The clinician's decision, or the proposal while there is no decision. */
   outcome: Outcome | null;
   urgency: Urgency | null;
+}
+
+export interface ReferralPage {
+  items: ReferralSummary[];
+  /** The number of referrals on all pages. */
+  total: number;
 }
 
 export interface Proposal {
@@ -157,10 +163,16 @@ const getJson = async <T>(path: string, signal: AbortSignal) =>
 
 export const referralUrl = (id: string) => `/api/referrals/${encodeURIComponent(id)}`;
 
-export const referralsQuery = queryOptions({
-  queryKey: ['referrals'],
-  queryFn: ({ signal }) => getJson<ReferralSummary[]>('/api/referrals', signal),
-});
+export const pageSize = 25;
+
+export const referralsQuery = (page: number) =>
+  queryOptions({
+    queryKey: ['referrals', { page }],
+    queryFn: ({ signal }) =>
+      getJson<ReferralPage>(`/api/referrals?page=${page}&pageSize=${pageSize}`, signal),
+    // Keeps the current page on screen while the next one loads.
+    placeholderData: keepPreviousData,
+  });
 
 export const referralQuery = (id: string) =>
   queryOptions({

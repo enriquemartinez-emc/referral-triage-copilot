@@ -2,16 +2,7 @@ using Triage.Core.Domain;
 using Triage.Core.Letters;
 using Triage.Core.Workflow;
 
-namespace Triage.Api;
-
-/// <summary>Where a citation is in its source. Boxes are present only for quotes from a PDF letter.</summary>
-public sealed record LocatedCitation(
-    string SourceId,
-    string Quote,
-    int Start,
-    int Length,
-    IReadOnlyList<LetterWord> Boxes
-);
+namespace Triage.Api.Referrals;
 
 public static class CitationLocator
 {
@@ -44,10 +35,12 @@ public static class CitationLocator
                     inLetter
                         ?
                         [
-                            .. words.Where(w =>
-                                w.Start < span.Start + span.Length
-                                && span.Start < w.Start + w.Length
-                            ),
+                            .. words
+                                .Where(w =>
+                                    w.Start < span.Start + span.Length
+                                    && span.Start < w.Start + w.Length
+                                )
+                                .Select(BoxResponse.From),
                         ]
                         : []
                 )

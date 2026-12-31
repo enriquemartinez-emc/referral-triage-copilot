@@ -10,6 +10,9 @@ namespace Triage.Core.Letters;
 /// </summary>
 public static partial class LetterScreening
 {
+    public static bool IsSuspicious(string text, string? hiddenText) =>
+        !string.IsNullOrEmpty(hiddenText) || FindInstructions(text).Count > 0;
+
     /// <returns>The sentences that look like instructions to an AI, in reading order.</returns>
     public static IReadOnlyList<string> FindInstructions(string text) =>
         [

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using Triage.Api;
 using Triage.Api.Persistence;
+using Triage.Api.Referrals;
 using Triage.Core.Domain;
 
 namespace Triage.IntegrationTests;

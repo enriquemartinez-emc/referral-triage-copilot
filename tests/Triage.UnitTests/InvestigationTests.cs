@@ -243,8 +243,17 @@ public sealed class InvestigationTests : IDisposable
 
         Assert.DoesNotContain("delete_patient", offered);
         Assert.Equal(4, offered.Distinct().Count());
-        Assert.Empty(tools.Called);
+        Assert.DoesNotContain("delete_patient", tools.Called);
         Assert.False(Assert.Single(review.Investigation.Lookups).Succeeded);
+    }
+
+    [Fact]
+    public async Task The_medicines_are_checked_even_when_the_model_did_not_look()
+    {
+        var review = await RunAsync(Model([], LetterQuote), Answering());
+
+        Assert.Empty(review.Investigation.Lookups);
+        Assert.Contains(Medicines, Assert.Single(review.RedFlags).Evidence);
     }
 
     [Fact]

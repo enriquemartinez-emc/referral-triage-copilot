@@ -65,6 +65,10 @@ export interface Review {
   /** Null when the model's answer failed the checks. */
   proposal: Proposal | null;
   problems: string[];
+  /** Emergencies found by plain rules, whatever the AI said. */
+  redFlags: { guideline: string; rule: string; evidence: string[] }[];
+  /** What the AI proposed, when a rule raised it. */
+  raisedFrom: { outcome: Outcome; urgency: Urgency | null } | null;
   investigation: { lookups: Lookup[]; sources: Source[]; limitReached: boolean };
 }
 

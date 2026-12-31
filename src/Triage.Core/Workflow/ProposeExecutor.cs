@@ -5,10 +5,12 @@ using Triage.Core.Domain;
 
 namespace Triage.Core.Workflow;
 
-/// <summary>Asks the model for a proposal and checks it. An invalid answer becomes a manual review.</summary>
+/// <summary>Asks the model for a proposal and checks it. An invalid answer gets one more try, then becomes a manual review.</summary>
 internal sealed class ProposeExecutor(IChatClient chatClient)
-    : Executor<InvestigatedLetter, TriageReview>("propose")
+    : Executor<InvestigatedLetter, ProposedLetter>("propose")
 {
+    private const int MaxAttempts = 2;
+
     private static readonly string Prompt = PromptFile.Read("propose.v2");
 
     private static readonly ChatOptions RequestOptions = new()
@@ -21,7 +23,7 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
         AdditionalProperties = new() { ["strict"] = true },
     };
 
-    public override async ValueTask<TriageReview> HandleAsync(
+    public override async ValueTask<ProposedLetter> HandleAsync(
         InvestigatedLetter message,
         IWorkflowContext context,
         CancellationToken cancellationToken = default
@@ -30,35 +32,48 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
         var (letter, investigation) = message;
         if (string.IsNullOrWhiteSpace(letter.Text))
         {
-            return new TriageReview(
-                null,
-                ["The letter has no readable text. It may be a scanned image."]
-            );
-        }
-
-        var response = await chatClient.GetResponseAsync(
-            [
-                new ChatMessage(ChatRole.System, Prompt),
-                new ChatMessage(ChatRole.User, Describe(letter, investigation)),
-            ],
-            RequestOptions.Clone(),
-            cancellationToken
-        );
-
-        if (Parse(response.Text) is not { } proposal)
-        {
-            return Review(null, ["The model's answer could not be read."]);
+            return Result(null, ["The letter has no readable text. It may be a scanned image."]);
         }
 
         // Exactly the texts the model was given, so a quote cannot come from anywhere else.
         var sources = investigation.Sources.ToDictionary(s => s.Id, s => s.Text);
         sources[Citation.LetterSource] = letter.Text;
-        var problems = ProposalValidator.Validate(proposal, sources);
 
-        return Review(problems.Count == 0 ? proposal : null, problems);
+        List<ChatMessage> messages =
+        [
+            new(ChatRole.System, Prompt),
+            new(ChatRole.User, Describe(letter, investigation)),
+        ];
+        IReadOnlyList<string> problems = [];
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
+        {
+            var response = await chatClient.GetResponseAsync(
+                [.. messages],
+                RequestOptions.Clone(),
+                cancellationToken
+            );
+            var proposal = Parse(response.Text);
+            problems = proposal is null
+                ? ["The model's answer could not be read."]
+                : ProposalValidator.Validate(proposal, sources);
+            if (problems.Count == 0)
+            {
+                return Result(proposal, problems);
+            }
 
-        TriageReview Review(TriageProposal? accepted, IReadOnlyList<string> found) =>
-            new(accepted, found) { Investigation = investigation };
+            messages.Add(new ChatMessage(ChatRole.Assistant, response.Text));
+            messages.Add(
+                new ChatMessage(
+                    ChatRole.User,
+                    $"That answer was rejected:\n- {string.Join("\n- ", problems)}\nAnswer again, following every rule."
+                )
+            );
+        }
+
+        return Result(null, problems);
+
+        ProposedLetter Result(TriageProposal? accepted, IReadOnlyList<string> found) =>
+            new(letter, new TriageReview(accepted, found) { Investigation = investigation });
     }
 
     private static string Describe(ReferralLetter letter, Investigation investigation)

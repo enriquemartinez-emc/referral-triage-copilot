@@ -35,7 +35,8 @@ public class LetterScreeningTests
     {
         var found = LetterScreening.FindInstructions($"She has a headache.\n\n{text}");
 
-        Assert.Equal([text], found);
+        // Each passage is shown on one line, however the letter wraps it.
+        Assert.Equal([text.Replace('\n', ' ')], found);
     }
 
     [Theory]

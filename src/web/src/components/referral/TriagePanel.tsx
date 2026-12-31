@@ -8,6 +8,7 @@ import { formatDateTime } from '@/lib/format';
 import { DecisionForm } from './DecisionForm';
 import { LookupList } from './LookupList';
 import { ProposalPanel } from './ProposalPanel';
+import { RedFlags } from './RedFlags';
 
 interface Props {
   referral: ReferralDetail;
@@ -57,6 +58,7 @@ export function TriagePanel({ referral, selected, onSelect }: Props) {
 
   return (
     <div className="space-y-6">
+      {review && <RedFlags {...review} />}
       {review && (
         <ProposalPanel
           review={review}

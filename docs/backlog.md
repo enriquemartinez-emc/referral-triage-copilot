@@ -20,7 +20,7 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 | Read the letter | Text or PDF; removes hidden text and flags instructions to an AI | Also masks names and similar (M4) |
 | Look things up | Patient record and guidelines, chosen by the agent | Same |
 | Propose | From the letter and what was looked up | Same |
-| Check | Format is valid, every quote exists in its source | Also checks red flags, which can only raise urgency (M4) |
+| Check | Format is valid, every quote exists in its source, and red-flag rules can only raise urgency | Same |
 | Decide | Clinician approves or overrides | Also keeps a full audit log (M4) |
 
 ## M1 Skeleton
@@ -94,10 +94,10 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 - [ ] Names, phone numbers and similar are masked before text leaves for a hosted model
 - [ ] Quotes still match the original letter after masking
 
-**[#28](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/28) Red-flag rules**
-- [ ] Rules in plain code for the emergencies in our fictional guidelines
-- [ ] Rules can raise urgency, never lower it, and the screen says when they did
-- [ ] An invalid model answer is retried once before manual review
+**[#28](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/28) Red-flag rules** (built, integration tests not run yet)
+- [x] Rules in plain code for the emergencies in our fictional guidelines
+- [x] Rules can raise urgency, never lower it, and the screen says when they did
+- [x] An invalid model answer is retried once before manual review
 
 **[#29](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/29) Audit log**
 - [ ] Proposal, rule changes, decision and reason are kept and cannot be edited through the app

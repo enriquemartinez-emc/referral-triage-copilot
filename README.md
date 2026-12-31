@@ -7,7 +7,7 @@ A demo of a safe agentic workflow for healthcare, built with C#/.NET 10, React a
 > All patients, letters and guidelines are fictional. This is not a medical device and must not be used for clinical care.
 
 ## Status
-Milestone 2 of 6 is built, and milestone 3 is in progress. You can add a letter, get a proposal, see each quote in its
+Milestone 3 of 6 is built. You can add a letter, get a proposal, see each quote in its
 source, and approve or override. The agent first looks things up in the patient record and guidelines, within fixed
 limits, and the screen lists every lookup. See the [backlog](docs/backlog.md).
 

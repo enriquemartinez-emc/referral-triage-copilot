@@ -47,7 +47,7 @@ Goal: the clinician approves or overrides.
 - [ ] One Playwright happy path runs in CI (passes locally, waiting for CI)
 
 ## M3 Real agent
-Groq and Ollama providers, clinical MCP server, guideline search with pgvector.
+Issues 18 to 21: clinical MCP server, guideline search with pgvector, investigation step, local model option.
 
 ## M4 Safety
 Input screening, hidden-text detection, identifier masking, verification, red-flag rules, checkpoint resume, audit log.

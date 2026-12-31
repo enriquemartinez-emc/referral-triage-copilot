@@ -16,6 +16,9 @@ public static class Extensions
     /// <summary>Activity sources and meters named <c>Triage.*</c> are exported without extra registration.</summary>
     private const string TelemetrySources = "Triage.*";
 
+    /// <summary>The name used by the MCP library for its own traces.</summary>
+    private const string McpTelemetry = "Experimental.ModelContextProtocol";
+
     private const string HealthPath = "/health";
     private const string AlivePath = "/alive";
 
@@ -71,7 +74,7 @@ public static class Extensions
             )
             .WithTracing(tracing =>
                 tracing
-                    .AddSource(TelemetrySources)
+                    .AddSource(TelemetrySources, McpTelemetry)
                     .AddAspNetCoreInstrumentation(options =>
                         options.Filter = context =>
                             !context.Request.Path.StartsWithSegments(HealthPath)

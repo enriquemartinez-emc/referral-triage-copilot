@@ -32,7 +32,7 @@ public sealed class PostgresServer : IAsyncLifetime
 
 /// <summary>The API running in memory against its own database. Create two on one database to test a restart.</summary>
 public sealed class TriageApp(string connectionString, IChatClient? model = null)
-    : WebApplicationFactory<Program>
+    : WebApplicationFactory<Triage.Api.Triage.TriageService>
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

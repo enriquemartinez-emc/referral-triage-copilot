@@ -7,6 +7,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Triage.ClinicalMcp/Triage.ClinicalMcp.csproj" />
     <ProjectReference Include="../../src/Triage.Core/Triage.Core.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -64,6 +64,7 @@ npm run e2e --prefix src/web
 | Path | Contents |
 |---|---|
 | `src/Triage.Api` | HTTP API; also serves the built frontend |
+| `src/Triage.ClinicalMcp` | Read-only MCP server for patient records. The agent does not use it yet |
 | `src/Triage.Core` | Domain types and synthetic data loading |
 | `src/Triage.ServiceDefaults` | Telemetry, health checks, HTTP resilience |
 | `src/Triage.AppHost` | Starts everything for development |

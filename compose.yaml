@@ -13,6 +13,7 @@ services:
         condition: service_started
     environment:
       ConnectionStrings__triage: Host=postgres;Database=triage;Username=postgres;Password=local-demo-only
+      ClinicalMcp__Url: http://clinical-mcp:8080
       OTEL_SERVICE_NAME: api
       OTEL_EXPORTER_OTLP_ENDPOINT: http://dashboard:18889
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc

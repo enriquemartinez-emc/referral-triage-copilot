@@ -6,14 +6,16 @@ namespace Triage.IntegrationTests;
 
 public sealed class ReferralEndpointsTests : IDisposable
 {
+    private readonly PostgresServer _servers;
     private readonly string _database;
     private readonly TriageApp _app;
     private readonly HttpClient _client;
 
     public ReferralEndpointsTests(PostgresServer postgres)
     {
+        _servers = postgres;
         _database = postgres.NewDatabase();
-        _app = new TriageApp(_database);
+        _app = new TriageApp(_servers, _database);
         _client = _app.CreateClient();
     }
 
@@ -52,7 +54,7 @@ public sealed class ReferralEndpointsTests : IDisposable
     [Fact]
     public async Task Restarting_keeps_one_copy_of_each_letter()
     {
-        await using var restarted = new TriageApp(_database);
+        await using var restarted = new TriageApp(_servers, _database);
 
         var referrals = await restarted
             .CreateClient()

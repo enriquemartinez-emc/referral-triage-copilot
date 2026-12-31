@@ -6,6 +6,7 @@ import { OutcomeBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format';
 import { DecisionForm } from './DecisionForm';
+import { LookupList } from './LookupList';
 import { ProposalPanel } from './ProposalPanel';
 
 interface Props {
@@ -35,7 +36,7 @@ export function TriagePanel({ referral, selected, onSelect }: Props) {
   }, [id, status, queryClient]);
 
   if (status === 'Processing') {
-    return <p role="status">The AI is reading the letter…</p>;
+    return <p role="status">The AI is reading the letter and looking things up…</p>;
   }
 
   if (status === 'New' || status === 'Failed') {
@@ -43,7 +44,7 @@ export function TriagePanel({ referral, selected, onSelect }: Props) {
       <div className="space-y-3">
         <p className="text-muted-foreground">
           {status === 'New'
-            ? 'The AI reads the letter and proposes an urgency. You make the decision.'
+            ? 'The AI reads the letter, looks up the record and guidelines, and proposes an urgency. You make the decision.'
             : 'The AI could not answer. In replay mode it can only answer letters that were recorded before.'}
         </p>
         <Button disabled={start.isPending} onClick={() => start.mutate()}>
@@ -64,6 +65,7 @@ export function TriagePanel({ referral, selected, onSelect }: Props) {
           onSelect={onSelect}
         />
       )}
+      {review && <LookupList investigation={review.investigation} />}
       <div className="border-t pt-5">
         {decision ? (
           <div role="status" className="space-y-2">

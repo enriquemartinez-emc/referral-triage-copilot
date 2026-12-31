@@ -86,7 +86,7 @@ public static class ReferralEndpoints
                 referral.LetterText,
                 words is not null,
                 referral.Review,
-                CitationLocator.Locate(referral.Review?.Proposal, referral.LetterText, words ?? []),
+                CitationLocator.Locate(referral.Review, referral.LetterText, words ?? []),
                 referral.Decision
             )
         );

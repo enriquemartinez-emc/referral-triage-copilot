@@ -1,0 +1,18 @@
+# Used only by the end-to-end test: replaces the hosted model with fixed answers, so no key or quota is needed.
+# docker compose -f compose.yaml -f compose.e2e.yaml up --build
+services:
+  app:
+    depends_on:
+      fake-model:
+        condition: service_started
+    environment:
+      Ai__Provider: Groq
+      Ai__Endpoint: http://fake-model:8081/v1
+      Groq__ApiKey: not-a-real-key
+
+  fake-model:
+    image: node:24-alpine
+    command: node /fake-model.mjs
+    init: true
+    volumes:
+      - ./src/web/e2e/fake-model.mjs:/fake-model.mjs:ro

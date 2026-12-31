@@ -57,7 +57,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up --build --detach
+      - run: docker compose -f compose.yaml -f compose.e2e.yaml up --build --detach
       - name: Wait for the app and check it serves the API and the frontend
         run: |
           curl --retry 30 --retry-delay 1 --retry-all-errors --silent --fail http://localhost:8080/health
@@ -68,11 +68,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: src/web/package-lock.json
-      - name: End-to-end test, using a recorded model response
+      - name: End-to-end test, using a stand-in model with fixed answers
         working-directory: src/web
         run: |
           npm ci
           npx playwright install --with-deps chromium
           npm run e2e
       - if: failure()
-        run: docker compose logs
+        run: docker compose -f compose.yaml -f compose.e2e.yaml logs

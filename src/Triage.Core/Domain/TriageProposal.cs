@@ -28,4 +28,7 @@ public sealed record TriageProposal(
 
 /// <param name="SourceId">The letter, record or guideline the quote comes from.</param>
 /// <param name="Quote">Text copied word for word from that source.</param>
-public sealed record Citation(string SourceId, string Quote);
+public sealed record Citation(string SourceId, string Quote)
+{
+    public const string LetterSource = "letter";
+}

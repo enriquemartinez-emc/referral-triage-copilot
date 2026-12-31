@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Triage.Api;
 using Triage.Api.Persistence;
+using Triage.Core.Domain;
 
 namespace Triage.IntegrationTests;
 
@@ -16,7 +17,11 @@ public sealed class LetterUploadTests : IDisposable
 
     public LetterUploadTests(PostgresServer postgres)
     {
-        _app = new TriageApp(postgres.NewDatabase());
+        _app = new TriageApp(
+            postgres,
+            postgres.NewDatabase(),
+            new ScriptedModel("have an ECG machine")
+        );
         _client = _app.CreateClient();
     }
 
@@ -25,7 +30,7 @@ public sealed class LetterUploadTests : IDisposable
     public void Dispose() => _app.Dispose();
 
     [Fact]
-    public async Task An_uploaded_pdf_is_triaged_from_the_recording_with_citations_on_the_page()
+    public async Task An_uploaded_pdf_is_triaged_with_citations_on_the_page()
     {
         var url = await AddAsync(Form(pdf: SamplePdf));
 
@@ -35,8 +40,11 @@ public sealed class LetterUploadTests : IDisposable
         var referral = await _client.GetFromJsonAsync<ReferralDetail>(url, TriageApp.Json, Token);
         Assert.Equal(ReferralStatus.AwaitingDecision, referral!.Summary.Status);
         Assert.True(referral.HasPdf);
-        Assert.Equal(2, referral.Citations.Count);
-        Assert.All(referral.Citations, c => Assert.NotEmpty(c.Boxes));
+        var fromLetter = referral
+            .Citations.Where(c => c.SourceId == Citation.LetterSource)
+            .ToList();
+        Assert.NotEmpty(fromLetter);
+        Assert.All(fromLetter, c => Assert.NotEmpty(c.Boxes));
         Assert.Equal(SamplePdf, await _client.GetByteArrayAsync($"{url}/pdf", Token));
     }
 

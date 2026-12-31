@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { referralQuery, referralUrl } from '@/api/referrals';
+import { letterSource, referralQuery, referralUrl } from '@/api/referrals';
 import { LoadError } from '@/components/LoadError';
-import { LetterText } from '@/components/referral/LetterText';
+import { HighlightedText } from '@/components/referral/HighlightedText';
 import { TriagePanel } from '@/components/referral/TriagePanel';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +19,7 @@ export function ReferralPage() {
   const { data, isPending, isError, refetch } = useQuery(referralQuery(id));
   const [selectedIndex, setSelectedIndex] = useState(0);
   const selected = data?.citations[selectedIndex];
+  const inLetter = selected?.sourceId === letterSource ? selected : undefined;
 
   return (
     <>
@@ -47,10 +48,10 @@ export function ReferralPage() {
               <CardContent>
                 {data.hasPdf ? (
                   <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-                    <LetterPdf url={`${referralUrl(id)}/pdf`} highlight={selected} />
+                    <LetterPdf url={`${referralUrl(id)}/pdf`} highlight={inLetter} />
                   </Suspense>
                 ) : (
-                  <LetterText text={data.letterText} highlight={selected} />
+                  <HighlightedText text={data.letterText} highlight={inLetter} />
                 )}
               </CardContent>
             </Card>

@@ -36,6 +36,14 @@ builder.Services.AddSingleton(services =>
     );
 });
 
+builder.Services.AddHttpClient(McpClinicalToolsProvider.HttpClientName, (services, client) =>
+    client.BaseAddress = new Uri(
+        services.GetRequiredService<IConfiguration>()["ClinicalMcp:Url"]
+            ?? throw new InvalidOperationException("ClinicalMcp:Url is not set.")
+    )
+);
+builder.Services.AddSingleton<IClinicalToolsProvider, McpClinicalToolsProvider>();
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<JsonCheckpointStore, PostgresCheckpointStore>();
 builder.Services.AddSingleton<TriageWorkflow>();

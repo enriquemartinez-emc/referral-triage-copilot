@@ -11,7 +11,11 @@ public enum DecisionAction
 }
 
 /// <summary>What the clinician is asked to review. There is no proposal when the model's answer was rejected.</summary>
-public sealed record TriageReview(TriageProposal? Proposal, IReadOnlyList<string> Problems);
+public sealed record TriageReview(TriageProposal? Proposal, IReadOnlyList<string> Problems)
+{
+    /// <summary>What was looked up. Has a default because reviews saved before this step existed lack it.</summary>
+    public Investigation Investigation { get; init; } = Investigation.Empty;
+}
 
 /// <summary>The final outcome, always made by a person.</summary>
 public sealed record ClinicianDecision(

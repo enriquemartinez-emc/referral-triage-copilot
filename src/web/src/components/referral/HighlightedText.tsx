@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Citation } from '@/api/referrals';
 
-export function LetterText({ text, highlight }: { text: string; highlight?: Citation }) {
+export function HighlightedText({ text, highlight }: { text: string; highlight?: Citation }) {
   const mark = useRef<HTMLElement>(null);
   useEffect(() => {
     mark.current?.scrollIntoView({ block: 'nearest' });

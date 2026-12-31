@@ -1,10 +1,12 @@
 using Triage.Core.Domain;
 using Triage.Core.Letters;
+using Triage.Core.Workflow;
 
 namespace Triage.Api;
 
-/// <summary>Where a citation is in the letter. Boxes are present only for PDF letters.</summary>
+/// <summary>Where a citation is in its source. Boxes are present only for quotes from a PDF letter.</summary>
 public sealed record LocatedCitation(
+    string SourceId,
     string Quote,
     int Start,
     int Length,
@@ -14,24 +16,44 @@ public sealed record LocatedCitation(
 public static class CitationLocator
 {
     public static List<LocatedCitation> Locate(
-        TriageProposal? proposal,
+        TriageReview? review,
         string letterText,
         IReadOnlyList<LetterWord> words
-    ) =>
-        [
-            .. from citation in proposal?.Citations ?? []
-            let span = QuoteFinder.Find(letterText, citation.Quote)
-            where span is not null
-            select new LocatedCitation(
-                citation.Quote,
-                span.Value.Start,
-                span.Value.Length,
-                [
-                    .. words.Where(w =>
-                        w.Start < span.Value.Start + span.Value.Length
-                        && span.Value.Start < w.Start + w.Length
-                    ),
-                ]
-            ),
-        ];
+    )
+    {
+        var located = new List<LocatedCitation>();
+        foreach (var citation in review?.Proposal?.Citations ?? [])
+        {
+            var inLetter = citation.SourceId == Citation.LetterSource;
+            var text = inLetter
+                ? letterText
+                : review!
+                    .Investigation.Sources.FirstOrDefault(s => s.Id == citation.SourceId)
+                    ?.Text;
+            if (text is null || QuoteFinder.Find(text, citation.Quote) is not { } span)
+            {
+                continue;
+            }
+
+            located.Add(
+                new LocatedCitation(
+                    citation.SourceId,
+                    citation.Quote,
+                    span.Start,
+                    span.Length,
+                    inLetter
+                        ?
+                        [
+                            .. words.Where(w =>
+                                w.Start < span.Start + span.Length
+                                && span.Start < w.Start + w.Length
+                            ),
+                        ]
+                        : []
+                )
+            );
+        }
+
+        return located;
+    }
 }

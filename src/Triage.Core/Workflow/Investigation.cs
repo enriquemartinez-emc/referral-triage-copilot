@@ -1,0 +1,37 @@
+using Triage.Core.Domain;
+
+namespace Triage.Core.Workflow;
+
+/// <summary>A text the model was given besides the letter: part of the patient record, or a guideline.</summary>
+public sealed record Source(string Id, string Title, string Text);
+
+/// <summary>One lookup the model asked for.</summary>
+/// <param name="Query">What it searched for. Null for lookups without a search text.</param>
+/// <param name="SourceIds">The sources it returned.</param>
+public sealed record Lookup(
+    string Title,
+    string? Query,
+    bool Succeeded,
+    IReadOnlyList<string> SourceIds
+);
+
+/// <param name="LimitReached">The model was stopped before it said it was done.</param>
+public sealed record Investigation(
+    IReadOnlyList<Lookup> Lookups,
+    IReadOnlyList<Source> Sources,
+    bool LimitReached
+)
+{
+    public static Investigation Empty { get; } = new([], [], false);
+}
+
+/// <summary>Stops the agent from looping, stalling or using up the model quota.</summary>
+public sealed record InvestigationLimits(int Turns, int Lookups, TimeSpan PerLookup, TimeSpan Total)
+{
+    /// <summary>The investigate prompt tells the model the first two numbers. Change both together.</summary>
+    public static InvestigationLimits Default { get; } =
+        new(3, 6, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(3));
+}
+
+/// <summary>The letter together with everything found for it.</summary>
+internal sealed record InvestigatedLetter(ReferralLetter Letter, Investigation Investigation);

@@ -1,16 +1,19 @@
-import type { Citation, ReferralDetail } from '@/api/referrals';
+import { letterSource, type Citation, type Review } from '@/api/referrals';
 import { OutcomeBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
+import { HighlightedText } from './HighlightedText';
 
 interface Props {
-  review: NonNullable<ReferralDetail['review']>;
+  review: Review;
   citations: Citation[];
   selected?: Citation;
   onSelect: (index: number) => void;
 }
 
 export function ProposalPanel({ review, citations, selected, onSelect }: Props) {
-  const { proposal, problems } = review;
+  const { proposal, problems, investigation } = review;
+  const sourceOf = (citation: Citation) =>
+    investigation.sources.find((source) => source.id === citation.sourceId);
   if (!proposal) {
     return (
       <div className="rounded-md bg-amber-50 p-4 text-amber-950">
@@ -45,10 +48,10 @@ export function ProposalPanel({ review, citations, selected, onSelect }: Props) 
       )}
 
       <div>
-        <h3 className="text-sm font-medium">Quotes from the letter</h3>
+        <h3 className="text-sm font-medium">Quotes that support this</h3>
         <ul className="mt-2 space-y-2">
           {citations.map((citation, index) => (
-            <li key={`${citation.start}-${citation.length}`}>
+            <li key={`${citation.sourceId}-${citation.start}-${citation.length}`}>
               <button
                 type="button"
                 aria-pressed={citation === selected}
@@ -58,8 +61,17 @@ export function ProposalPanel({ review, citations, selected, onSelect }: Props) 
                   citation === selected && 'border-yellow-500 bg-yellow-50',
                 )}
               >
+                <span className="block text-xs text-muted-foreground">
+                  {citation.sourceId === letterSource ? 'Letter' : sourceOf(citation)?.title}
+                </span>
                 “{citation.quote}”
               </button>
+              {/* The letter is already on screen. Other sources open here, so the quote can be checked in context. */}
+              {citation === selected && citation.sourceId !== letterSource && (
+                <div className="mt-1 max-h-64 overflow-y-auto rounded-md bg-muted p-3 text-sm">
+                  <HighlightedText text={sourceOf(citation)?.text ?? ''} highlight={citation} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

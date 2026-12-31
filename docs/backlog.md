@@ -1,14 +1,14 @@
 # Backlog
 
-**Now:** milestone 4, safety. **Next task:** [#30 Safety and privacy notes](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/30).
+**Now:** milestone 5, evals. **Next task:** test cases and runner.
 
 | Milestone | What you can do when it is finished | Tasks done | Status |
 |---|---|---|---|
 | [M1 Skeleton](#m1-skeleton) | Browse fictional letters in a running app | 4 of 4 | Done |
 | [M2 Thin slice](#m2-thin-slice) | Upload a letter, get a proposal, check its quotes, decide | 6 of 6 | Done |
 | [M3 Real agent](#m3-real-agent) | Watch the agent use the patient record and guidelines | 3 of 3 | Done, not yet tried with the real model |
-| [M4 Safety](#m4-safety) | See a manipulated letter get caught | 4 of 5 | **In progress** |
-| [M5 Evals](#m5-evals) | See how reliable the agent is, with numbers | 0 of 5 | Planned |
+| [M4 Safety](#m4-safety) | See a manipulated letter get caught | 5 of 5 | Done, not yet tried with the real model |
+| [M5 Evals](#m5-evals) | See how reliable the agent is, with numbers | 0 of 5 | **In progress** |
 | [M6 Polish](#m6-polish) | Show it to someone in two minutes | 0 of 5 | Planned |
 
 A box is ticked only when the item is built and tested. Steps for M4 to M6 may change as we learn from M3.
@@ -106,8 +106,8 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 - [x] Metrics for overrides, raised urgency and failed checks
 
 **[#30](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/30) Safety and privacy notes**
-- [ ] What could go wrong, what we do about it, and what remains
-- [ ] What a real product would still need: login, service authentication, GDPR and medical device assessment
+- [x] What could go wrong, what we do about it, and what remains
+- [x] What a real product would still need, kept short because this is a demo
 
 ## M5 Evals
 

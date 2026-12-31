@@ -7,9 +7,10 @@ A demo of a safe agentic workflow for healthcare, built with C#/.NET 10, React a
 > All patients, letters and guidelines are fictional. This is not a medical device and must not be used for clinical care.
 
 ## Status
-Milestone 3 of 6 is built. You can add a letter, get a proposal, see each quote in its
+Milestone 4 of 6 is built. You can add a letter, get a proposal, see each quote in its
 source, and approve or override. The agent first looks things up in the patient record and guidelines, within fixed
-limits, and the screen lists every lookup. See the [backlog](docs/backlog.md).
+limits, and the screen lists every lookup. See the [backlog](docs/backlog.md)
+and the [safety notes](docs/safety.md).
 
 **For now, proposals need a Groq key.** The lookup step is tested with scripted answers only, not yet with the real model.
 Its prompts are new, so the earlier recorded answer no longer applies. All letters will be recorded in milestone 5, and

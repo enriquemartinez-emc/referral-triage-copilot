@@ -33,7 +33,7 @@ Goal: the Agent Framework workflow pauses for a decision.
 One model call per letter. A separate step is added in M3, when the agent looks up records and guidelines.
 - [x] Workflow ends at a `RequestPort`
 - [x] Progress is streamed over SSE as typed events
-- [ ] One referral produces one trace (built, not checked)
+- [x] One referral produces one trace
 
 ### 5. Read PDF letters
 Goal: text with positions for highlighting.
@@ -44,7 +44,7 @@ Goal: text with positions for highlighting.
 Goal: the clinician approves or overrides.
 - [x] Clicking a citation highlights the passage
 - [x] An override requires a reason
-- [ ] One Playwright happy path runs in CI (written, not run)
+- [ ] One Playwright happy path runs in CI (passes locally, waiting for CI)
 
 ## M3 Real agent
 Groq and Ollama providers, clinical MCP server, guideline search with pgvector.

@@ -90,6 +90,8 @@ test('selecting a quote highlights it in the letter', async () => {
   renderAt('/referrals/R-001', Response.json(awaiting));
   fireEvent.click(await screen.findByRole('button', { name: /pulse 94/i }));
   expect(document.querySelector('mark')).toHaveTextContent('Pulse 94');
+  fireEvent.click(screen.getByRole('button', { name: /chest pain at rest/i }));
+  expect(document.querySelector('mark')).toHaveTextContent('chest pain at rest');
 });
 
 test('approving sends no urgency, so the server uses the stored proposal', async () => {

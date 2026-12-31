@@ -3,7 +3,9 @@ import type { Citation } from '@/api/referrals';
 
 export function LetterText({ text, highlight }: { text: string; highlight?: Citation }) {
   const mark = useRef<HTMLElement>(null);
-  useEffect(() => mark.current?.scrollIntoView?.({ block: 'nearest' }), [highlight]);
+  useEffect(() => {
+    mark.current?.scrollIntoView({ block: 'nearest' });
+  }, [highlight]);
 
   const start = highlight?.start ?? 0;
   const end = start + (highlight?.length ?? 0);

@@ -71,7 +71,9 @@ function PdfPage(props: { document: PDFDocumentProxy; number: number; boxes: Box
     };
   }, [document, number]);
 
-  useEffect(() => firstBox.current?.scrollIntoView({ block: 'nearest' }), [boxes]);
+  useEffect(() => {
+    firstBox.current?.scrollIntoView({ block: 'nearest' });
+  }, [boxes]);
 
   return (
     <div className="relative mb-4 border">

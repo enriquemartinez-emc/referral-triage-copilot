@@ -7,15 +7,12 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../evals/Triage.Evals/Triage.Evals.csproj" />
     <ProjectReference Include="../../src/Triage.ClinicalMcp/Triage.ClinicalMcp.csproj" />
     <ProjectReference Include="../../src/Triage.Core/Triage.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="../../data/**" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
-    <Content
-      Include="../../evals/cases.json"
-      LinkBase="evals"
-      CopyToOutputDirectory="PreserveNewest"
-    />
+    <Content Include="../../evals/*.json" LinkBase="evals" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

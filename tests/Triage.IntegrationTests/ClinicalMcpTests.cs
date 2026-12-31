@@ -94,6 +94,12 @@ public sealed class ClinicalMcpTests : IDisposable
 
         foreach (var item in cases.RootElement.EnumerateArray())
         {
+            // The other cases are not demo letters. The eval runner covers them.
+            if (!data.Letters.ContainsKey(item.GetProperty("letterId").GetString()!))
+            {
+                continue;
+            }
+
             // Only the subject line, which is harder than searching with the whole letter.
             var subject = data.Letters[item.GetProperty("letterId").GetString()!].Subject;
             var arguments = new Dictionary<string, object?> { ["query"] = subject };

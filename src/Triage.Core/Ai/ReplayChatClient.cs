@@ -49,7 +49,7 @@ public sealed class ReplayChatClient : IChatClient
 
     public void Dispose() { }
 
-    private static Recording Read(string path) =>
+    internal static Recording Read(string path) =>
         JsonSerializer.Deserialize<Recording>(File.ReadAllText(path), Recording.Json)
         ?? throw new InvalidDataException($"{path} is empty.");
 }

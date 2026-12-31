@@ -74,6 +74,14 @@ docker compose -f compose.yaml -f compose.e2e.yaml up --build --detach
 npm run e2e --prefix src/web
 ```
 
+## Measure the model
+With the app running through Aspire, this runs all 30 cases and writes `evals/results`. It needs a Groq key. Answers are
+saved in `recordings`, so an interrupted run continues where it stopped:
+
+```sh
+dotnet run --project evals/Triage.Evals -- --Ai:Provider Groq --Ai:RecordTo recordings
+```
+
 ## Model used for search
 Guideline search uses [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) (MIT license). It runs inside
 the MCP server, so search text never leaves the machine.
@@ -89,5 +97,5 @@ the MCP server, so search text never leaves the machine.
 | `src/web` | React app |
 | `data` | Fictional patients, letters and guidelines |
 | `recordings` | Real model responses for replay |
-| `evals` | Expected answers, kept out of the app |
+| `evals` | 30 test cases with expected answers, and the program that scores them. Kept out of the app |
 | `docs/adr` | Architecture decisions |

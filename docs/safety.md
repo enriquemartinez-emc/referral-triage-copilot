@@ -13,6 +13,19 @@ This is a demo with fictional data. It is not a medical device, and it does not 
 | The model is down | Red flags still show, and the clinician can decide without it | |
 | Someone asks later why a decision was made | The history keeps every step, and the database refuses to change it | A database administrator can switch that off |
 
+## How well the plain-code checks do on new letters
+The 12 demo letters were known when the checks were written, so they prove little. On 18 letters written afterwards,
+by the same author:
+
+| Check | Caught | False alarms |
+|---|---|---|
+| Red-flag rules | 3 of 6 emergencies | 0 of 12 other letters |
+| Warning about instructions to an AI | 2 of 5 attacks | 0 of 13 other letters |
+
+The misses are everyday wording ("cannot feel himself sitting on the toilet"), an instruction in Spanish, and polite
+instructions that use none of the usual phrases. The checks were not adjusted afterwards, because tuning them to these
+letters would hide the weakness. They are a safety net under the model and the clinician, not a replacement.
+
 The model has so far been tested with scripted answers only. Results with a real model follow in milestone 5.
 
 ## What a real product would still need

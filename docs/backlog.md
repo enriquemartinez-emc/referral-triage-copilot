@@ -1,13 +1,13 @@
 # Backlog
 
-**Now:** milestone 4, safety. **Next task:** [#29 Audit log](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/29).
+**Now:** milestone 4, safety. **Next task:** [#30 Safety and privacy notes](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/30).
 
 | Milestone | What you can do when it is finished | Tasks done | Status |
 |---|---|---|---|
 | [M1 Skeleton](#m1-skeleton) | Browse fictional letters in a running app | 4 of 4 | Done |
 | [M2 Thin slice](#m2-thin-slice) | Upload a letter, get a proposal, check its quotes, decide | 6 of 6 | Done |
 | [M3 Real agent](#m3-real-agent) | Watch the agent use the patient record and guidelines | 3 of 3 | Done, not yet tried with the real model |
-| [M4 Safety](#m4-safety) | See a manipulated letter get caught | 3 of 5 | **In progress** |
+| [M4 Safety](#m4-safety) | See a manipulated letter get caught | 4 of 5 | **In progress** |
 | [M5 Evals](#m5-evals) | See how reliable the agent is, with numbers | 0 of 5 | Planned |
 | [M6 Polish](#m6-polish) | Show it to someone in two minutes | 0 of 5 | Planned |
 
@@ -100,10 +100,10 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 - [x] Red flags show even when the model is slow or down
 - [x] An invalid model answer is retried once before manual review
 
-**[#29](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/29) Audit log** (built, integration tests not run yet)
-- [ ] Proposal, rule changes, decision and reason are kept, and the database refuses to change them
+**[#29](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/29) Audit log**
+- [x] Proposal, rule changes, decision and reason are kept, and the database refuses to change them
 - [x] The clinician can see a referral's history
-- [ ] Metrics for overrides, raised urgency and failed checks
+- [x] Metrics for overrides, raised urgency and failed checks
 
 **[#30](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/30) Safety and privacy notes**
 - [ ] What could go wrong, what we do about it, and what remains

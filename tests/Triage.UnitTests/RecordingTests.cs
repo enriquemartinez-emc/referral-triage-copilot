@@ -52,6 +52,19 @@ public sealed class RecordingTests : IDisposable
     }
 
     [Fact]
+    public async Task A_request_that_was_already_recorded_does_not_use_the_model_again()
+    {
+        var model = new StubChatClient(() => new(new ChatMessage(ChatRole.Assistant, "Hi")));
+        using var recorder = new RecordingChatClient(model, _directory);
+
+        await recorder.GetResponseAsync(Messages, cancellationToken: Token);
+        var second = await recorder.GetResponseAsync(Messages, cancellationToken: Token);
+
+        Assert.Equal("Hi", second.Text);
+        Assert.Single(model.Requests);
+    }
+
+    [Fact]
     public async Task A_missing_recording_fails_without_repeating_the_prompt()
     {
         using var replay = new ReplayChatClient(_directory);

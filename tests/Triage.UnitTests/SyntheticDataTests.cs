@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Triage.Core.Data;
 using Triage.Core.Domain;
 
@@ -10,11 +9,6 @@ public class SyntheticDataTests
         Path.Combine(AppContext.BaseDirectory, "data")
     );
 
-    private static readonly List<EvalCase> Cases = JsonSerializer.Deserialize<List<EvalCase>>(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "evals", "cases.json")),
-        JsonSerializerOptions.Web
-    )!;
-
     [Fact]
     public void Loads_the_whole_data_set()
     {
@@ -24,40 +18,19 @@ public class SyntheticDataTests
     }
 
     [Fact]
-    public void Every_letter_has_exactly_one_eval_case() =>
-        Assert.Equal(Data.Letters.Keys.Order(), Cases.Select(c => c.LetterId).Order());
+    public void Ages_in_letters_match_the_patient_record() =>
+        Assert.All(Data.Letters.Values, letter => AssertAgeMatches(letter, Data));
 
-    [Fact]
-    public void Eval_cases_refer_to_known_guidelines_and_urgencies()
+    internal static void AssertAgeMatches(ReferralLetter letter, SyntheticData data)
     {
-        Assert.All(Cases, c =>
-        {
-            Assert.Contains(c.RelevantGuideline, Data.Guidelines.Keys);
-            if (c.ExpectedOutcome == "NeedsInformation")
-            {
-                Assert.Null(c.ExpectedUrgency);
-            }
-            else
-            {
-                Assert.True(Enum.TryParse<Urgency>(c.ExpectedUrgency, out _), c.LetterId);
-            }
-        });
-    }
+        var received = DateOnly.FromDateTime(letter.ReceivedAt.UtcDateTime);
+        var born = data.Patients[letter.PatientId].DateOfBirth;
+        var age =
+            received.Year
+            - born.Year
+            - (received < born.AddYears(received.Year - born.Year) ? 1 : 0);
 
-    [Fact]
-    public void Ages_in_letters_match_the_patient_record()
-    {
-        Assert.All(Data.Letters.Values, letter =>
-        {
-            var received = DateOnly.FromDateTime(letter.ReceivedAt.UtcDateTime);
-            var born = Data.Patients[letter.PatientId].DateOfBirth;
-            var age =
-                received.Year
-                - born.Year
-                - (received < born.AddYears(received.Year - born.Year) ? 1 : 0);
-
-            Assert.Contains($"{age}-year-old", letter.Text, StringComparison.Ordinal);
-        });
+        Assert.Contains($"{age}-year-old", letter.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -72,11 +45,4 @@ public class SyntheticDataTests
         Assert.True(Urgency.Emergency > Urgency.Urgent);
         Assert.True(Urgency.Urgent > Urgency.Routine);
     }
-
-    private sealed record EvalCase(
-        string LetterId,
-        string ExpectedOutcome,
-        string? ExpectedUrgency,
-        string RelevantGuideline
-    );
 }

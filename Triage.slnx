@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/evals/">
+    <Project Path="evals/Triage.Evals/Triage.Evals.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Triage.Api/Triage.Api.csproj" />
     <Project Path="src/Triage.AppHost/Triage.AppHost.csproj" />

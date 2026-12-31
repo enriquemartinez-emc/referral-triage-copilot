@@ -29,12 +29,14 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
         CancellationToken cancellationToken = default
     )
     {
-        var (request, investigation) = message;
+        var (request, investigation, lookUp) = message;
         var letter = request.Letter;
         if (string.IsNullOrWhiteSpace(letter.Text))
         {
             return Result(null, ["The letter has no readable text. It may be a scanned image."]);
         }
+
+        var meter = new StepMeter(TriageStepKind.Propose);
 
         // Exactly the texts the model was given, so a quote cannot come from anywhere else.
         var mask = request.CreateMask();
@@ -55,6 +57,7 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
                 RequestOptions.Clone(),
                 cancellationToken
             );
+            meter.Add(response);
             var proposal = Parse(response.Text);
             problems = proposal is null
                 ? ["The model's answer could not be read."]
@@ -75,7 +78,8 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
                             ),
                         ],
                     },
-                    problems
+                    problems,
+                    meter.Finish()
                 );
             }
 
@@ -89,10 +93,21 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
             );
         }
 
-        return Result(null, problems);
+        return Result(null, problems, meter.Finish());
 
-        ProposedLetter Result(TriageProposal? accepted, IReadOnlyList<string> found) =>
-            new(letter, new TriageReview(accepted, found) { Investigation = investigation });
+        ProposedLetter Result(
+            TriageProposal? accepted,
+            IReadOnlyList<string> found,
+            TriageStep? step = null
+        ) =>
+            new(
+                letter,
+                new TriageReview(accepted, found)
+                {
+                    Investigation = investigation,
+                    Steps = [.. new[] { lookUp, step }.OfType<TriageStep>()],
+                }
+            );
     }
 
     private static string Describe(Dictionary<string, string> sources, Investigation investigation)

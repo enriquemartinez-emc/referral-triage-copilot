@@ -59,6 +59,19 @@ export interface Lookup {
   query: string | null;
   succeeded: boolean;
   sourceIds: string[];
+  /** Missing when the lookup was not run, or was saved before times were kept. */
+  durationMs?: number | null;
+}
+
+/** What one step of the workflow cost. */
+export interface Step {
+  kind: 'LookUp' | 'Propose' | 'Check';
+  durationMs: number;
+  modelCalls: number;
+  /** Null when the provider did not report them. */
+  tokens: number | null;
+  /** The answer came from a recording, so the time is not the model's. */
+  replayed: boolean;
 }
 
 export interface Review {
@@ -69,6 +82,8 @@ export interface Review {
   redFlags: { guideline: string; rule: string; evidence: string[] }[];
   /** What the AI proposed, when a rule raised it. */
   raisedFrom: { outcome: Outcome; urgency: Urgency | null } | null;
+  /** Empty for reviews saved before steps were measured. */
+  steps: Step[];
   investigation: { lookups: Lookup[]; sources: Source[]; limitReached: boolean };
 }
 

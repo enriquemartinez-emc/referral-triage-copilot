@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.Extensions.AI;
 
 namespace Triage.Core.Ai;
@@ -19,7 +18,7 @@ public sealed class ReplayChatClient : IChatClient
         _recordings = Directory.Exists(directory)
             ? Directory
                 .EnumerateFiles(directory, "*.json")
-                .Select(Read)
+                .Select(Recording.Read)
                 .ToDictionary(r => r.RequestHash)
             : [];
     }
@@ -48,8 +47,4 @@ public sealed class ReplayChatClient : IChatClient
         serviceKey is null && serviceType.IsInstanceOfType(this) ? this : null;
 
     public void Dispose() { }
-
-    internal static Recording Read(string path) =>
-        JsonSerializer.Deserialize<Recording>(File.ReadAllText(path), Recording.Json)
-        ?? throw new InvalidDataException($"{path} is empty.");
 }

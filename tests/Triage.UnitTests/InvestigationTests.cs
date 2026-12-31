@@ -315,9 +315,70 @@ public sealed class InvestigationTests : IDisposable
 
         Assert.Equal(4, Directory.GetFiles(_directory).Length);
         Assert.Equal(
-            JsonSerializer.Serialize(live, JsonSerializerOptions.Web),
-            JsonSerializer.Serialize(replayed, JsonSerializerOptions.Web)
+            JsonSerializer.Serialize(WithoutTimes(live), JsonSerializerOptions.Web),
+            JsonSerializer.Serialize(WithoutTimes(replayed), JsonSerializerOptions.Web)
         );
+        Assert.All(live.Steps, s => Assert.False(s.Replayed));
+        Assert.Equal([true, true, false], replayed.Steps.Select(s => s.Replayed));
+
+        static TriageReview WithoutTimes(TriageReview review) =>
+            review with
+            {
+                Steps = [],
+                Investigation = review.Investigation with
+                {
+                    Lookups =
+                    [
+                        .. review.Investigation.Lookups.Select(l => l with { DurationMs = null }),
+                    ],
+                },
+            };
+    }
+
+    [Fact]
+    public async Task Each_step_reports_its_time_calls_and_tokens()
+    {
+        var scripted = Model(
+            [
+                [Call("get_patient_record")],
+            ],
+            LetterQuote
+        );
+        var model = new StubChatClient(options =>
+        {
+            var response = scripted.GetResponseAsync([], options, Token).Result;
+            response.Usage = new UsageDetails { TotalTokenCount = 100 };
+            return response;
+        });
+        var tools = new StubClinicalTools(
+            async (_, token) =>
+            {
+                await Task.Delay(50, token);
+                return Medicines;
+            }
+        );
+
+        var review = await RunAsync(model, tools);
+
+        Assert.Equal(
+            [
+                (TriageStepKind.LookUp, 2, 200L),
+                (TriageStepKind.Propose, 1, 100L),
+                (TriageStepKind.Check, 0, 0L),
+            ],
+            review.Steps.Select(s => (s.Kind, s.ModelCalls, s.Tokens ?? -1))
+        );
+        // Timers may fire slightly early, so this leaves some room.
+        var lookup = Assert.Single(review.Investigation.Lookups);
+        Assert.InRange(lookup.DurationMs ?? 0, 30, review.Steps[0].DurationMs);
+    }
+
+    [Fact]
+    public async Task Tokens_are_unknown_when_the_provider_does_not_report_them()
+    {
+        var review = await RunAsync(Model([], LetterQuote), Answering());
+
+        Assert.Null(review.Steps[0].Tokens);
     }
 
     [Fact]
@@ -329,6 +390,7 @@ public sealed class InvestigationTests : IDisposable
         );
 
         Assert.Empty(review!.Investigation.Lookups);
+        Assert.Empty(review.Steps);
     }
 
     private static Task<TriageReview> RunAsync(

@@ -9,7 +9,7 @@
 | [M3 Real agent](#m3-real-agent) | Watch the agent use the patient record and guidelines | 3 of 3 | Done, not yet tried with the real model |
 | [M4 Safety](#m4-safety) | See a manipulated letter get caught | 5 of 5 | Done, not yet tried with the real model |
 | [M5 Evals](#m5-evals) | See how reliable the agent is, with numbers | 0 of 5 | **In progress** |
-| [M6 Polish](#m6-polish) | Show it to someone in two minutes | 0 of 5 | Planned |
+| [M6 Polish](#m6-polish) | Show it to someone in two minutes | 2 of 6 | **In progress** |
 
 A box is ticked only when the item is built and tested. Steps for M4 to M6 may change as we learn from M3.
 
@@ -144,9 +144,10 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 - [ ] Speed, memory use and quality are measured, and compared with the hosted model on the quality page
 
 **Presentation**
-- [ ] **Agent timeline:** steps, lookups, checks, time and tokens for each referral
-- [ ] **README:** architecture diagram, short screen recording and main design decisions
-- [ ] **Demo script:** two minutes, including the manipulated letter
+- [x] **Agent timeline:** steps, lookups, checks, time and tokens for each referral
+- [x] **README:** architecture diagram and main design decisions
+- [ ] **Screen recording:** short, in the README. Waits for real answers from M5
+- [ ] **Demo script:** [written](demo.md), two minutes, including the manipulated letter. Still to be rehearsed with the real model
 - [ ] **Final check:** a clean clone runs with only Docker, and the full test suite passes
 
 ## Decisions along the way

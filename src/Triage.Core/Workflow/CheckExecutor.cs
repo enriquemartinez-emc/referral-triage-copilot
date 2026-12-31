@@ -23,11 +23,15 @@ internal sealed class CheckExecutor(RedFlagCheck redFlags)
             return review;
         }
 
+        var meter = new StepMeter(TriageStepKind.Check);
         var record = review
             .Investigation.Sources.FirstOrDefault(s => s.Id == InvestigateExecutor.RecordSource)
             ?.Text;
 
-        return review.WithRedFlags(await redFlags.FindAsync(letter, record, cancellationToken));
+        var flagged = review.WithRedFlags(
+            await redFlags.FindAsync(letter, record, cancellationToken)
+        );
+        return flagged with { Steps = [.. flagged.Steps, meter.Finish()] };
     }
 }
 

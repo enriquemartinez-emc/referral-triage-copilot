@@ -7,14 +7,13 @@ A demo of a safe agentic workflow for healthcare, built with C#/.NET 10, React a
 > All patients, letters and guidelines are fictional. This is not a medical device and must not be used for clinical care.
 
 ## Status
-Milestone 4 of 6 is built. You can add a letter, get a proposal, see each quote in its
+Milestone 4 of 6 is built, and the last two are under way. You can add a letter, get a proposal, see each quote in its
 source, and approve or override. The agent first looks things up in the patient record and guidelines, within fixed
-limits, and the screen lists every lookup. See the [backlog](docs/backlog.md)
-and the [safety notes](docs/safety.md).
+limits, and a timeline shows every step with its time and tokens. See the [two-minute demo](docs/demo.md), the
+[backlog](docs/backlog.md) and the [safety notes](docs/safety.md).
 
-**For now, proposals need a Groq key.** The lookup step is tested with scripted answers only, not yet with the real model.
-Its prompts are new, so the earlier recorded answer no longer applies. All letters will be recorded in milestone 5, and
-the demo will then work without a key.
+**For now, proposals need a Groq key.** Three letters were tried with the real model, and the lookup step was
+changed afterwards. All letters will be recorded in milestone 5, and the demo will then work without a key.
 
 Rules in plain code look for emergencies in every letter that is triaged. They can raise the proposed urgency, never
 lower it, and they work even when the model is down.
@@ -24,6 +23,44 @@ lowers the risk but does not make a letter anonymous, so use fictional letters o
 
 Letters that hide text or seem to address an AI are flagged, and hidden text never reaches the model. To see this
 without a key, upload `data/samples/R-001-hidden-instructions.pdf`.
+
+## How it works
+
+```mermaid
+flowchart TB
+    letter([Letter: PDF or text]) --> screen
+
+    subgraph api["ASP.NET Core API"]
+        screen["Screen<br>remove hidden text, flag instructions to an AI"]
+        subgraph workflow["Agent Framework workflow"]
+            lookup["Look things up<br>the agent chooses, within limits"]
+            propose["Propose<br>urgency, reasons and quotes"]
+            check["Check<br>quotes must exist, rules only raise urgency"]
+            pause["Wait<br>saved, survives restarts"]
+        end
+        screen --> lookup --> propose --> check --> pause
+    end
+
+    pause --> clinician([Clinician in the React app<br>approves or overrides])
+    clinician --> history[("Postgres<br>decision and history")]
+
+    lookup <-- "read-only, one patient" --> mcp["Clinical MCP server<br>patient record, guideline search"]
+    lookup & propose <-- "masked text" --> model["Model<br>Groq, or recorded answers"]
+```
+
+### Main design decisions
+
+| Decision | Why |
+|---|---|
+| The workflow always pauses for a clinician | There is no path that finishes a case without a person |
+| Plain code has the last word on emergencies | It works when the model is wrong, manipulated or down, and is easy to test |
+| Every quote is checked against its source | An invented quote rejects the whole answer, so the clinician never sees it |
+| The app picks the patient, not the model | A letter cannot steer the agent to someone else's record |
+| Looking up and proposing are separate model calls | The hosted model cannot combine tools with a fixed answer format |
+| Model answers are recorded and replayed | Tests and viewers need no key, and a changed prompt cannot reuse an old answer |
+| All agent logic is in .NET, and React only displays it | Safety rules sit in one place ([ADR 1](docs/adr/0001-dotnet-owns-the-agent.md)) |
+| Aspire for development, plain Compose for viewers | A clean clone needs only Docker ([ADR 2](docs/adr/0002-aspire-for-development-only.md)) |
+| Guideline search runs inside the MCP server | A 133 MB model instead of a 3.5 GB image ([ADR 3](docs/adr/0003-guideline-search.md)) |
 
 ## Run it
 
@@ -91,11 +128,11 @@ the MCP server, so search text never leaves the machine.
 |---|---|
 | `src/Triage.Api` | HTTP API; also serves the built frontend |
 | `src/Triage.ClinicalMcp` | Read-only MCP server for patient records and guideline search, used by the agent |
-| `src/Triage.Core` | Domain types and synthetic data loading |
+| `src/Triage.Core` | Workflow, prompts, safety rules, PDF reading and domain types |
 | `src/Triage.ServiceDefaults` | Telemetry, health checks, HTTP resilience |
 | `src/Triage.AppHost` | Starts everything for development |
 | `src/web` | React app |
 | `data` | Fictional patients, letters and guidelines |
 | `recordings` | Real model responses for replay |
 | `evals` | 30 test cases with expected answers, and the program that scores them. Kept out of the app |
-| `docs/adr` | Architecture decisions |
+| `docs` | Demo script, safety notes, backlog and architecture decisions |

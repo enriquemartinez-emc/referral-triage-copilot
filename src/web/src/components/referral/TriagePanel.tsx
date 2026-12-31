@@ -6,9 +6,9 @@ import { OutcomeBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format';
 import { DecisionForm } from './DecisionForm';
-import { LookupList } from './LookupList';
 import { ProposalPanel } from './ProposalPanel';
 import { RedFlags } from './RedFlags';
+import { Timeline } from './Timeline';
 
 interface Props {
   referral: ReferralDetail;
@@ -79,7 +79,7 @@ export function TriagePanel({ referral, selected, onSelect }: Props) {
           onSelect={onSelect}
         />
       )}
-      {review && <LookupList investigation={review.investigation} />}
+      {review && <Timeline review={review} />}
       <div className="border-t pt-5">
         {decision ? (
           <div role="status" className="space-y-2">

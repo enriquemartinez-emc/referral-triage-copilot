@@ -1,13 +1,13 @@
 # Backlog
 
-**Now:** milestone 4, safety. **Next task:** [#27 Identifier masking](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/27).
+**Now:** milestone 4, safety. **Next task:** [#29 Audit log](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/29).
 
 | Milestone | What you can do when it is finished | Tasks done | Status |
 |---|---|---|---|
 | [M1 Skeleton](#m1-skeleton) | Browse fictional letters in a running app | 4 of 4 | Done |
 | [M2 Thin slice](#m2-thin-slice) | Upload a letter, get a proposal, check its quotes, decide | 6 of 6 | Done |
 | [M3 Real agent](#m3-real-agent) | Watch the agent use the patient record and guidelines | 3 of 3 | Done, not yet tried with the real model |
-| [M4 Safety](#m4-safety) | See a manipulated letter get caught | 2 of 5 | **In progress** |
+| [M4 Safety](#m4-safety) | See a manipulated letter get caught | 3 of 5 | **In progress** |
 | [M5 Evals](#m5-evals) | See how reliable the agent is, with numbers | 0 of 5 | Planned |
 | [M6 Polish](#m6-polish) | Show it to someone in two minutes | 0 of 5 | Planned |
 
@@ -90,7 +90,7 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 - [x] Instructions aimed at an AI are flagged to the clinician
 - [x] A sample PDF with hidden instructions for the demo
 
-**[#27](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/27) Identifier masking** (built, integration tests not run yet)
+**[#27](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/27) Identifier masking**
 - [x] Names, phone numbers and similar are masked before text leaves for a hosted model. Names we do not know can slip through
 - [x] Quotes still match the original letter after masking
 

@@ -181,11 +181,13 @@ test('a raised urgency says what the AI proposed and why it was raised', async (
   expect(flags).toHaveTextContent('Chest pain <i>at rest</i>.');
 });
 
-test('red flags stay visible when the AI is unavailable', async () => {
+test('when the AI is unavailable, red flags stay visible and the clinician can still decide', async () => {
   const redFlags = [{ guideline: 'chest-pain', rule: 'Chest pain at rest', evidence: [] }];
   const review = { ...awaiting.review, proposal: null, redFlags };
   const failed = { ...detail, summary: { ...summary, status: 'Failed' }, review };
   renderAt('/referrals/R-001', Response.json(failed));
   expect(await screen.findByRole('region', { name: 'Red flags' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Reason')).toBeRequired();
+  expect(screen.queryByRole('button', { name: /approve/i })).toBeNull();
 });

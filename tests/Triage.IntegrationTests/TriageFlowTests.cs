@@ -106,7 +106,7 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_model_failure_can_be_retried()
+    public async Task A_model_failure_can_be_retried_or_decided_without_the_model()
     {
         await using var broken = new TriageApp(
             postgres,
@@ -126,6 +126,24 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
         var referral = await GetAsync(client);
         Assert.Contains(referral.Review!.RedFlags, f => f.Guideline == "chest-pain");
         Assert.Equal(Urgency.Emergency, referral.Summary.Urgency);
+
+        // The clinician can decide without the model, but there is nothing to approve.
+        var approval = await client.PostAsJsonAsync(
+            $"{Url}/decision",
+            Approve,
+            TriageApp.Json,
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Conflict, approval.StatusCode);
+        var own = new DecisionRequest(
+            DecisionAction.Override,
+            ProposalOutcome.Triage,
+            Urgency.Urgent,
+            "Seen by phone"
+        );
+        var decision = await client.PostAsJsonAsync($"{Url}/decision", own, TriageApp.Json, Token);
+        Assert.Equal(HttpStatusCode.NoContent, decision.StatusCode);
+        Assert.Equal(ReferralStatus.Decided, (await GetAsync(client)).Summary.Status);
     }
 
     [Fact]

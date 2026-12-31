@@ -104,7 +104,7 @@ public sealed class TriageService(
         var referral = await db
             .Referrals.AsNoTracking()
             .SingleAsync(r => r.Id == id, cancellationToken);
-        if (referral is not { Status: ReferralStatus.AwaitingDecision, SessionId: { } sessionId })
+        if (referral.Status is not (ReferralStatus.AwaitingDecision or ReferralStatus.Failed))
         {
             return "This referral is not waiting for a decision.";
         }
@@ -115,12 +115,17 @@ public sealed class TriageService(
             return problem;
         }
 
-        var final = await workflow.DecideAsync(sessionId, decision, cancellationToken);
+        // After a failure there is no paused workflow to resume: the clinician decides without the model.
+        var final = referral
+            is { Status: ReferralStatus.AwaitingDecision, SessionId: { } sessionId }
+            ? await workflow.DecideAsync(sessionId, decision, cancellationToken)
+            : decision;
 
         // The workflow has no side effects, so if two decisions race, only the first saved one counts.
+        // The same check refuses a decision when triage was started again in the meantime.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var saved = await db
-            .Referrals.Where(r => r.Id == id && r.Status == ReferralStatus.AwaitingDecision)
+            .Referrals.Where(r => r.Id == id && r.Status == referral.Status)
             .ExecuteUpdateAsync(
                 set =>
                     set.SetProperty(r => r.Status, ReferralStatus.Decided)
@@ -129,7 +134,7 @@ public sealed class TriageService(
             );
         if (saved == 0)
         {
-            return "Someone else has already decided this referral.";
+            return "This referral has changed in the meantime. Reload it and try again.";
         }
 
         await AddEventAsync(id, ReferralStatus.Decided, cancellationToken);

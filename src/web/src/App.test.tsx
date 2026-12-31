@@ -84,9 +84,21 @@ afterEach(() => {
 });
 
 test('the inbox links to each referral', async () => {
-  renderAt('/', Response.json([summary]));
+  renderAt('/', Response.json({ items: [summary], total: 1 }));
   const link = await screen.findByRole('link', { name: /chest pain on exertion/i });
   expect(link).toHaveAttribute('href', '/referrals/R-001');
+});
+
+test('a long inbox is split into pages', async () => {
+  renderAt('/', Response.json({ items: [summary], total: 60 }));
+  expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenLastCalledWith(
+    '/api/referrals?page=2&pageSize=25',
+    expect.anything(),
+  );
 });
 
 test('letter text is shown as plain text, never as HTML', async () => {
@@ -195,7 +207,7 @@ test('hidden text and instructions to an AI are shown as plain text, and only wh
 });
 
 test('the inbox marks suspicious letters', async () => {
-  renderAt('/', Response.json([{ ...summary, suspicious: true }]));
+  renderAt('/', Response.json({ items: [{ ...summary, suspicious: true }], total: 1 }));
   expect(await screen.findByText('Check letter')).toBeInTheDocument();
 });
 

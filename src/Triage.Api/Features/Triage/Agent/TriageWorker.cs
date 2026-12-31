@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Triage.Api.Persistence;
 
-namespace Triage.Api.Triage;
+namespace Triage.Api.Features.Triage.Agent;
 
 /// <summary>Runs one proposal at a time, which also keeps us within the free quota's rate limit.</summary>
 public sealed class TriageWorker(

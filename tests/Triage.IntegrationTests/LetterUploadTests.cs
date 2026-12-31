@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Triage.Api;
+using Triage.Api.Features.Referrals;
 using Triage.Api.Persistence;
 using Triage.Core.Domain;
 

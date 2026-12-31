@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Triage.Api.Features.Triage.Agent;
 using Triage.Api.Persistence;
 using Triage.Core.Ai;
 using Triage.Core.Data;
@@ -6,14 +8,25 @@ using Triage.Core.Domain;
 using Triage.Core.Safety;
 using Triage.Core.Workflow;
 
-namespace Triage.Api.Triage;
+namespace Triage.Api.Features.Triage;
 
-public sealed record DecisionRequest(
-    DecisionAction Action,
-    ProposalOutcome? Outcome,
-    Urgency? Urgency,
-    string? Reason
-);
+public enum StartResult
+{
+    Started,
+    NotFound,
+    AlreadyStarted,
+}
+
+public enum DecisionResult
+{
+    Saved,
+    NotFound,
+    NotWaiting,
+    NothingToApprove,
+
+    /// <summary>Someone else decided, or triage was started again.</summary>
+    Changed,
+}
 
 /// <summary>Moves a referral between states. Each change is a single conditional update, so two requests cannot both win.</summary>
 public sealed class TriageService(
@@ -21,7 +34,7 @@ public sealed class TriageService(
     TriageWorkflow workflow,
     TriageQueue queue,
     SyntheticData data,
-    AiOptions ai,
+    IOptions<AiOptions> ai,
     TimeProvider clock,
     ILogger<TriageService> logger
 )
@@ -29,8 +42,7 @@ public sealed class TriageService(
     /// <summary>There is no login in this demo, so every decision is made by the same fictional clinician.</summary>
     private const string DemoClinician = "Demo clinician";
 
-    /// <returns>False when triage has already started or finished.</returns>
-    public async Task<bool> StartAsync(string id, CancellationToken cancellationToken)
+    public async Task<StartResult> StartAsync(string id, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var started = await db
@@ -43,13 +55,15 @@ public sealed class TriageService(
             );
         if (started == 0)
         {
-            return false;
+            return await db.Referrals.AnyAsync(r => r.Id == id, cancellationToken)
+                ? StartResult.AlreadyStarted
+                : StartResult.NotFound;
         }
 
         await AddEventAsync(NewEvent(id, ReferralStatus.Processing), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         queue.Add(id);
-        return true;
+        return StartResult.Started;
     }
 
     /// <summary>Asks the model for a proposal. Called by the background worker.</summary>
@@ -79,11 +93,12 @@ public sealed class TriageService(
 
             // Saved first, so an emergency stands out even if the model is slow or down.
             var flags = await workflow.FindRedFlagsAsync(letter, cancellationToken);
-            referral.Review =
-                flags.Count > 0 ? new TriageReview(null, []).WithRedFlags(flags) : null;
+            referral.SetReview(
+                flags.Count > 0 ? new TriageReview(null, []).WithRedFlags(flags) : null
+            );
             await db.SaveChangesAsync(cancellationToken);
 
-            referral.Review = await workflow.StartAsync(
+            var review = await workflow.StartAsync(
                 new TriageRequest(
                     letter,
                     new PatientIdentity(patient.Id, patient.Name, patient.DateOfBirth)
@@ -91,6 +106,7 @@ public sealed class TriageService(
                 referral.SessionId,
                 cancellationToken
             );
+            referral.SetReview(review);
             referral.Status = ReferralStatus.AwaitingDecision;
         }
         catch (Exception e) when (!cancellationToken.IsCancellationRequested)
@@ -110,7 +126,7 @@ public sealed class TriageService(
                 id,
                 referral.Status,
                 referral.Review,
-                model: $"{ai.Provider}: {ai.Model}",
+                model: $"{ai.Value.Provider}: {ai.Value.Model}",
                 error: error
             ),
             cancellationToken
@@ -128,8 +144,7 @@ public sealed class TriageService(
         }
     }
 
-    /// <returns>A problem to show the clinician, or null when the decision was saved.</returns>
-    public async Task<string?> DecideAsync(
+    public async Task<DecisionResult> DecideAsync(
         string id,
         DecisionRequest request,
         CancellationToken cancellationToken
@@ -137,16 +152,21 @@ public sealed class TriageService(
     {
         var referral = await db
             .Referrals.AsNoTracking()
-            .SingleAsync(r => r.Id == id, cancellationToken);
-        if (referral.Status is not (ReferralStatus.AwaitingDecision or ReferralStatus.Failed))
+            .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (referral is null)
         {
-            return "This referral is not waiting for a decision.";
+            return DecisionResult.NotFound;
         }
 
-        var (decision, problem) = CreateDecision(request, referral.Review?.Proposal);
+        if (referral.Status is not (ReferralStatus.AwaitingDecision or ReferralStatus.Failed))
+        {
+            return DecisionResult.NotWaiting;
+        }
+
+        var decision = CreateDecision(request, referral.Review?.Proposal);
         if (decision is null)
         {
-            return problem;
+            return DecisionResult.NothingToApprove;
         }
 
         // After a failure there is no paused workflow to resume: the clinician decides without the model.
@@ -163,12 +183,14 @@ public sealed class TriageService(
             .ExecuteUpdateAsync(
                 set =>
                     set.SetProperty(r => r.Status, ReferralStatus.Decided)
-                        .SetProperty(r => r.Decision, final),
+                        .SetProperty(r => r.Decision, final)
+                        .SetProperty(r => r.Outcome, final.Outcome)
+                        .SetProperty(r => r.Urgency, final.Urgency),
                 cancellationToken
             );
         if (saved == 0)
         {
-            return "This referral has changed in the meantime. Reload it and try again.";
+            return DecisionResult.Changed;
         }
 
         await AddEventAsync(
@@ -182,46 +204,25 @@ public sealed class TriageService(
             : final.Action == DecisionAction.Approve ? "approved"
             : "overridden";
         TriageMetrics.Decisions.Add(1, new KeyValuePair<string, object?>("kind", kind));
-        return null;
+        return DecisionResult.Saved;
     }
 
-    private (ClinicianDecision? Decision, string? Problem) CreateDecision(
-        DecisionRequest request,
-        TriageProposal? proposal
-    )
+    /// <param name="request">Already validated, see <see cref="DecisionRequest.Validate"/>.</param>
+    private ClinicianDecision? CreateDecision(DecisionRequest request, TriageProposal? proposal)
     {
         var now = clock.GetUtcNow();
-        if (request.Action == DecisionAction.Approve)
-        {
-            return proposal is null
-                ? (null, "There is no valid proposal to approve. Enter your own decision.")
-                : (ClinicianDecision.Approve(proposal, DemoClinician, now), null);
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Reason))
-        {
-            return (null, "Give a reason for overriding.");
-        }
-
-        if (
-            request.Outcome is not { } outcome
-            || (outcome == ProposalOutcome.Triage) != (request.Urgency is not null)
-        )
-        {
-            return (null, "Choose an urgency, or say that more information is needed.");
-        }
-
-        return (
-            new ClinicianDecision(
+        return request.Action == DecisionAction.Approve
+            ? proposal is null
+                ? null
+                : ClinicianDecision.Approve(proposal, DemoClinician, now)
+            : new ClinicianDecision(
                 DecisionAction.Override,
-                outcome,
+                request.Outcome!.Value,
                 request.Urgency,
-                request.Reason.Trim(),
+                request.Reason!.Trim(),
                 DemoClinician,
                 now
-            ),
-            null
-        );
+            );
     }
 
     private TriageEvent NewEvent(

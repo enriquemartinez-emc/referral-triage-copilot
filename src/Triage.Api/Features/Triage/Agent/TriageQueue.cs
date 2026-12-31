@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Threading.Channels;
 
-namespace Triage.Api.Triage;
+namespace Triage.Api.Features.Triage.Agent;
 
 /// <param name="Parent">Links the background work to the request that started it, giving one trace per referral.</param>
 public sealed record TriageJob(string ReferralId, ActivityContext Parent);

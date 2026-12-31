@@ -1,12 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Npgsql;
-using Triage.Api;
+using Triage.Api.Features.Referrals;
+using Triage.Api.Features.Triage;
 using Triage.Api.Persistence;
-using Triage.Api.Triage;
 using Triage.Core.Domain;
 using Triage.Core.Workflow;
-using DecisionRequest = Triage.Api.Triage.DecisionRequest;
+using DecisionRequest = Triage.Api.Features.Triage.DecisionRequest;
 
 namespace Triage.IntegrationTests;
 
@@ -143,7 +144,13 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
             " "
         );
 
-        Assert.Equal(HttpStatusCode.Conflict, (await PostAsync("decision", request)).StatusCode);
+        var refused = await PostAsync("decision", request);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains(
+            "Give a reason",
+            await refused.Content.ReadAsStringAsync(Token),
+            StringComparison.Ordinal
+        );
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await PostAsync("decision", request with { Reason = "Seen by phone" })).StatusCode
@@ -172,6 +179,7 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
         var referral = await GetAsync(client);
         Assert.Contains(referral.Review!.RedFlags, f => f.Guideline == "chest-pain");
         Assert.Equal(Urgency.Emergency, referral.Summary.Urgency);
+        Assert.Null(referral.Review.Proposal);
 
         // A retry does not erase the earlier failure.
         var history = await client.GetFromJsonAsync<List<HistoryEntry>>(
@@ -197,9 +205,55 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
         );
         var decision = await client.PostAsJsonAsync($"{Url}/decision", own, TriageApp.Json, Token);
         Assert.Equal(HttpStatusCode.NoContent, decision.StatusCode);
-        Assert.Equal(ReferralStatus.Decided, (await GetAsync(client)).Summary.Status);
+        var decided = (await GetAsync(client)).Summary;
+        Assert.Equal((ReferralStatus.Decided, Urgency.Urgent), (decided.Status, decided.Urgency));
         Assert.Contains("triage.failures", metrics.Seen);
         Assert.Contains("triage.decisions without_proposal", metrics.Seen);
+    }
+
+    /// <summary>The frontend reads these names. A change here is a change to the public API.</summary>
+    [Fact]
+    public async Task The_review_keeps_its_published_shape()
+    {
+        await StartAndWaitAsync();
+
+        using var body = JsonDocument.Parse(await _client.GetStringAsync(Url, Token));
+
+        var review = body.RootElement.GetProperty("review");
+        Assert.Equal(
+            ["proposal", "problems", "redFlags", "raisedFrom", "steps", "investigation"],
+            Names(review)
+        );
+        Assert.Equal(
+            ["outcome", "urgency", "specialty", "rationale", "missingInformation"],
+            Names(review.GetProperty("proposal"))
+        );
+        Assert.Equal(
+            ["kind", "durationMs", "modelCalls", "tokens", "replayed"],
+            Names(review.GetProperty("steps")[0])
+        );
+        Assert.Equal(
+            ["title", "query", "succeeded", "sourceIds", "durationMs"],
+            Names(review.GetProperty("investigation").GetProperty("lookups")[0])
+        );
+
+        static IEnumerable<string> Names(JsonElement element) =>
+            element.EnumerateObject().Select(p => p.Name);
+    }
+
+    [Fact]
+    public async Task An_unknown_referral_cannot_be_started_or_decided()
+    {
+        foreach (var action in new[] { "triage", "decision" })
+        {
+            var response = await _client.PostAsJsonAsync(
+                $"/api/referrals/R-999/{action}",
+                Approve,
+                TriageApp.Json,
+                Token
+            );
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
     }
 
     [Fact]

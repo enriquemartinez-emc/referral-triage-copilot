@@ -126,7 +126,7 @@ the MCP server, so search text never leaves the machine.
 ## Layout
 | Path | Contents |
 |---|---|
-| `src/Triage.Api` | HTTP API; also serves the built frontend |
+| `src/Triage.Api` | HTTP API, organised by feature; also serves the built frontend |
 | `src/Triage.ClinicalMcp` | Read-only MCP server for patient records and guideline search, used by the agent |
 | `src/Triage.Core` | Workflow, prompts, safety rules, PDF reading and domain types |
 | `src/Triage.ServiceDefaults` | Telemetry, health checks, HTTP resilience |

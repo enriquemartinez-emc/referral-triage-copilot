@@ -1,7 +1,8 @@
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Triage.Api.Triage;
+using Triage.Api.Features.Triage;
+using Triage.Api.Features.Triage.Agent;
 using Triage.Core.Ai;
 using Triage.Core.Data;
 

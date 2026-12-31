@@ -25,6 +25,8 @@ public sealed class TriageDbContext(DbContextOptions<TriageDbContext> options) :
             referral.Property(r => r.Subject).HasMaxLength(200);
             referral.Property(r => r.From).HasMaxLength(200);
             referral.Property(r => r.Status).HasConversion<string>().HasMaxLength(40);
+            referral.Property(r => r.Outcome).HasConversion<string>().HasMaxLength(40);
+            referral.Property(r => r.Urgency).HasConversion<string>().HasMaxLength(40);
             referral.Property(r => r.SessionId).HasMaxLength(40);
             StoreAsJson(referral.Property(r => r.Review));
             StoreAsJson(referral.Property(r => r.Decision));

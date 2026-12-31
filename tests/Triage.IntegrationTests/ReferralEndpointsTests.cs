@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Npgsql;
-using Triage.Api.Referrals;
+using Triage.Api.Features.Referrals;
 
 namespace Triage.IntegrationTests;
 

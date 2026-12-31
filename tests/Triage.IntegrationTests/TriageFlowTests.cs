@@ -2,12 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Npgsql;
+using Triage.Api.Features.Referrals;
+using Triage.Api.Features.Triage;
 using Triage.Api.Persistence;
-using Triage.Api.Referrals;
-using Triage.Api.Triage;
 using Triage.Core.Domain;
 using Triage.Core.Workflow;
-using DecisionRequest = Triage.Api.Triage.DecisionRequest;
+using DecisionRequest = Triage.Api.Features.Triage.DecisionRequest;
 
 namespace Triage.IntegrationTests;
 

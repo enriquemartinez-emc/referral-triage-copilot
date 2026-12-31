@@ -1,7 +1,7 @@
 using Triage.Core.Data;
 using Triage.Core.Letters;
 
-namespace Triage.Api.Referrals;
+namespace Triage.Api.Features.Referrals;
 
 /// <summary>A new letter as it arrives: a PDF or pasted text.</summary>
 public sealed class LetterForm

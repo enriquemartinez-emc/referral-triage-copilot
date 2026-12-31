@@ -1,10 +1,11 @@
 using Microsoft.Agents.AI.Workflows.Checkpointing;
 using Microsoft.Extensions.Options;
+using Triage.Api.Features.Triage.Agent;
 using Triage.Api.Persistence;
 using Triage.Core.Ai;
 using Triage.Core.Workflow;
 
-namespace Triage.Api.Triage;
+namespace Triage.Api.Features.Triage;
 
 public sealed class ClinicalMcpOptions
 {

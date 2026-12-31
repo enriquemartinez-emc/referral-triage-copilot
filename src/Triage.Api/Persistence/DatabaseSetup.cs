@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Triage.Core.Data;
 using Triage.Core.Letters;
 
@@ -53,15 +52,4 @@ public static class DatabaseSetup
 
         await db.SaveChangesAsync();
     }
-}
-
-public sealed class DatabaseHealthCheck(TriageDbContext db) : IHealthCheck
-{
-    public async Task<HealthCheckResult> CheckHealthAsync(
-        HealthCheckContext context,
-        CancellationToken cancellationToken = default
-    ) =>
-        await db.Database.CanConnectAsync(cancellationToken)
-            ? HealthCheckResult.Healthy()
-            : HealthCheckResult.Unhealthy();
 }

@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
-using Triage.Api.Patients;
+using Triage.Api.Features.Patients;
+using Triage.Api.Features.Referrals;
+using Triage.Api.Features.Triage;
 using Triage.Api.Persistence;
-using Triage.Api.Referrals;
-using Triage.Api.Triage;
 using Triage.Core.Data;
 using Triage.ServiceDefaults;
 
@@ -34,6 +34,7 @@ if (app.Environment.IsDevelopment())
 app.MapDefaultEndpoints();
 app.MapPatients();
 app.MapReferrals();
+app.MapTriage();
 
 // Unknown API routes must stay 404 instead of returning the frontend.
 app.MapFallback("/api/{**path}", () => Results.NotFound());

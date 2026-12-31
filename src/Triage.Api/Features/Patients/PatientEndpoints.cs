@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Triage.Core.Data;
 
-namespace Triage.Api.Patients;
+namespace Triage.Api.Features.Patients;
 
 public sealed record PatientOption(string Id, string Name);
 

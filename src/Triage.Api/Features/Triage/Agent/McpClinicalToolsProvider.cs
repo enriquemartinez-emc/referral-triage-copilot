@@ -3,7 +3,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Triage.Core.Workflow;
 
-namespace Triage.Api.Triage;
+namespace Triage.Api.Features.Triage.Agent;
 
 /// <summary>Looks things up through the clinical MCP server, at the address of one patient.</summary>
 public sealed class McpClinicalToolsProvider(IHttpClientFactory http) : IClinicalToolsProvider

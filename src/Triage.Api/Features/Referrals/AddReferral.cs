@@ -1,32 +1,20 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Triage.Api.Persistence;
 using Triage.Core.Data;
 using Triage.Core.Letters;
 
-namespace Triage.Api.Referrals;
+namespace Triage.Api.Features.Referrals;
 
 public sealed record NewReferral(string Id);
 
-/// <summary>Adding a letter, and downloading its PDF.</summary>
-internal static class LetterEndpoints
+/// <summary>Saves a new letter, sent as a PDF or as text.</summary>
+internal static class AddReferral
 {
     /// <summary>Room for the largest PDF plus the other form fields.</summary>
-    private const long MaxRequestBytes = PdfLetterReader.MaxBytes + 256 * 1024;
+    public const long MaxRequestBytes = PdfLetterReader.MaxBytes + 256 * 1024;
 
-    public static void MapLetters(this RouteGroupBuilder referrals)
-    {
-        // No antiforgery token: the demo has no login, so there is no session for another site to misuse.
-        referrals
-            .MapPost("/", Add)
-            .WithName("AddReferral")
-            .WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes))
-            .DisableAntiforgery();
-        referrals.MapGet("/{id}/pdf", Download).WithName("GetReferralPdf");
-    }
-
-    private static async Task<Results<Created<NewReferral>, ValidationProblem>> Add(
+    public static async Task<Results<Created<NewReferral>, ValidationProblem>> HandleAsync(
         [FromForm] LetterForm form,
         TriageDbContext db,
         SyntheticData data,
@@ -67,21 +55,5 @@ internal static class LetterEndpoints
 
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Created($"/api/referrals/{referral.Id}", new NewReferral(referral.Id));
-    }
-
-    private static async Task<Results<FileContentHttpResult, NotFound>> Download(
-        string id,
-        TriageDbContext db,
-        CancellationToken cancellationToken
-    )
-    {
-        var content = await db
-            .Pdfs.Where(p => p.ReferralId == id)
-            .Select(p => p.Content)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        return content is null
-            ? TypedResults.NotFound()
-            : TypedResults.File(content, "application/pdf");
     }
 }

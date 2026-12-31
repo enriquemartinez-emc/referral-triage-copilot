@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
-using Triage.Api.Triage;
+using Triage.Api.Features.Triage;
+using Triage.Api.Features.Triage.Agent;
 using Triage.ClinicalMcp;
 
 [assembly: AssemblyFixture(typeof(Triage.IntegrationTests.PostgresServer))]

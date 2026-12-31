@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Triage.Api.Features.Triage.Agent;
 using Triage.Api.Persistence;
 using Triage.Core.Ai;
 using Triage.Core.Data;
@@ -7,7 +8,7 @@ using Triage.Core.Domain;
 using Triage.Core.Safety;
 using Triage.Core.Workflow;
 
-namespace Triage.Api.Triage;
+namespace Triage.Api.Features.Triage;
 
 public enum StartResult
 {

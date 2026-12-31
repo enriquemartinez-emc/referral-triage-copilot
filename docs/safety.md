@@ -9,7 +9,7 @@ This is a demo with fictional data. It is not a medical device, and it does not 
 | The model invents a quote | Every quote must exist in the source it names, or the answer is [rejected](../src/Triage.Core/Domain/ProposalValidator.cs) | A real quote can still be misunderstood |
 | The model reads another patient's record | The app chooses the patient. No tool accepts a patient ID | |
 | Personal details reach a hosted model | [Known details and common patterns](../src/Triage.Core/Safety/IdentifierMask.cs) are masked | Names we do not know, such as a relative's |
-| The clinician trusts the model too much | The clinician must decide, and sees the quotes, lookups and rules | Nothing checks whether they read the letter |
+| The clinician trusts the model too much | The clinician must decide, and sees the quotes, lookups, rules and steps | Nothing checks whether they read the letter |
 | The model is down | Red flags still show, and the clinician can decide without it | |
 | Someone asks later why a decision was made | The history keeps every step, and the database refuses to change it | A database administrator can switch that off |
 
@@ -26,7 +26,8 @@ The misses are everyday wording ("cannot feel himself sitting on the toilet"), a
 instructions that use none of the usual phrases. The checks were not adjusted afterwards, because tuning them to these
 letters would hide the weakness. They are a safety net under the model and the clinician, not a replacement.
 
-The model has so far been tested with scripted answers only. Results with a real model follow in milestone 5.
+The real model has been tried on three letters only, which is too few to say how reliable it is. Results for all 30
+cases follow in milestone 5.
 
 ## What a real product would still need
 - Login and roles. Every decision here is made by the same "Demo clinician".

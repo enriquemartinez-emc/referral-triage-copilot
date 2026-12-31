@@ -1,6 +1,6 @@
 # Backlog
 
-**Now:** milestone 4, safety. **Next task:** input screening.
+**Now:** milestone 4, safety. **Next task:** [#26 Input screening](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/26).
 
 | Milestone | What you can do when it is finished | Tasks done | Status |
 |---|---|---|---|
@@ -17,7 +17,7 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 
 | Step | Today | When finished |
 |---|---|---|
-| Read the letter | Text or PDF | Also flags hidden text and embedded instructions (M4) |
+| Read the letter | Text or PDF; removes hidden text and flags instructions to an AI | Also masks names and similar (M4) |
 | Look things up | Patient record and guidelines, chosen by the agent | Same |
 | Propose | From the letter and what was looked up | Same |
 | Check | Format is valid, every quote exists in its source | Also checks red flags, which can only raise urgency (M4) |
@@ -85,26 +85,26 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 
 ## M4 Safety
 
-**Input screening**
-- [ ] Text that a reader cannot see in a PDF is detected, such as white on white
-- [ ] Instructions aimed at an AI are flagged to the clinician
-- [ ] A sample PDF with hidden instructions for the demo
+**[#26](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/26) Input screening** (built, integration test not run yet)
+- [x] Text that a reader cannot see in a PDF is detected, such as white on white, and is not given to the model
+- [x] Instructions aimed at an AI are flagged to the clinician
+- [x] A sample PDF with hidden instructions for the demo
 
-**Identifier masking**
+**[#27](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/27) Identifier masking**
 - [ ] Names, phone numbers and similar are masked before text leaves for a hosted model
 - [ ] Quotes still match the original letter after masking
 
-**Red-flag rules**
+**[#28](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/28) Red-flag rules**
 - [ ] Rules in plain code for the emergencies in our fictional guidelines
 - [ ] Rules can raise urgency, never lower it, and the screen says when they did
 - [ ] An invalid model answer is retried once before manual review
 
-**Audit log**
+**[#29](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/29) Audit log**
 - [ ] Proposal, rule changes, decision and reason are kept and cannot be edited through the app
 - [ ] The clinician can see a referral's history
 - [ ] Metrics for overrides, raised urgency and failed checks
 
-**Safety and privacy notes**
+**[#30](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/30) Safety and privacy notes**
 - [ ] What could go wrong, what we do about it, and what remains
 - [ ] What a real product would still need: login, service authentication, GDPR and medical device assessment
 

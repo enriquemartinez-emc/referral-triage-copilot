@@ -12,6 +12,8 @@ export interface ReferralSummary {
   from: string;
   receivedAt: string;
   status: ReferralStatus;
+  /** The letter hides text or seems to address an AI. */
+  suspicious: boolean;
   /** The clinician's decision, or the proposal while there is no decision. */
   outcome: Outcome | null;
   urgency: Urgency | null;
@@ -79,6 +81,10 @@ export interface ReferralDetail {
   summary: ReferralSummary;
   letterText: string;
   hasPdf: boolean;
+  /** Text a reader cannot see. It is never given to the model. */
+  hiddenText: string | null;
+  /** Sentences in the visible letter that look like instructions to an AI. */
+  instructions: string[];
   review: Review | null;
   citations: Citation[];
   decision: Decision | null;

@@ -5,10 +5,12 @@ using Triage.Api.Persistence;
 using Triage.Api.Triage;
 using Triage.Core.Data;
 using Triage.Core.Domain;
+using Triage.Core.Letters;
 using Triage.Core.Workflow;
 
 namespace Triage.Api;
 
+/// <param name="Suspicious">The letter hides text or seems to address an AI.</param>
 /// <param name="Outcome">The clinician's decision, or the proposal while there is no decision.</param>
 public sealed record ReferralSummary(
     string Id,
@@ -18,6 +20,7 @@ public sealed record ReferralSummary(
     string From,
     DateTimeOffset ReceivedAt,
     ReferralStatus Status,
+    bool Suspicious,
     ProposalOutcome? Outcome,
     Urgency? Urgency
 );
@@ -26,6 +29,8 @@ public sealed record ReferralDetail(
     ReferralSummary Summary,
     string LetterText,
     bool HasPdf,
+    string? HiddenText,
+    IReadOnlyList<string> Instructions,
     TriageReview? Review,
     IReadOnlyList<LocatedCitation> Citations,
     ClinicianDecision? Decision
@@ -85,6 +90,8 @@ public static class ReferralEndpoints
                 Summarize(referral, data),
                 referral.LetterText,
                 words is not null,
+                referral.HiddenText,
+                LetterScreening.FindInstructions(referral.LetterText),
                 referral.Review,
                 CitationLocator.Locate(referral.Review, referral.LetterText, words ?? []),
                 referral.Decision
@@ -181,6 +188,8 @@ public static class ReferralEndpoints
             referral.From,
             referral.ReceivedAt,
             referral.Status,
+            referral.HiddenText is not null
+                || LetterScreening.FindInstructions(referral.LetterText).Count > 0,
             referral.Decision?.Outcome ?? referral.Review?.Proposal?.Outcome,
             referral.Decision is { } decision
                 ? decision.Urgency

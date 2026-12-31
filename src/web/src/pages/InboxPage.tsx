@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { referralsQuery } from '@/api/referrals';
 import { LoadError } from '@/components/LoadError';
 import { OutcomeBadge, StatusBadge } from '@/components/StatusBadge';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/format';
@@ -44,6 +45,7 @@ export function InboxPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row">
+                  {referral.suspicious && <Badge variant="destructive">Check letter</Badge>}
                   {referral.outcome && (
                     <OutcomeBadge outcome={referral.outcome} urgency={referral.urgency} />
                   )}

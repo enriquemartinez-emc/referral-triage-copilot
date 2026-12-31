@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 import { letterSource, referralQuery, referralUrl } from '@/api/referrals';
 import { LoadError } from '@/components/LoadError';
 import { HighlightedText } from '@/components/referral/HighlightedText';
+import { LetterWarning } from '@/components/referral/LetterWarning';
 import { TriagePanel } from '@/components/referral/TriagePanel';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,6 +41,7 @@ export function ReferralPage() {
             {data.summary.patientName} ({data.summary.patientId}) · received{' '}
             {formatDateTime(data.summary.receivedAt)}
           </p>
+          <LetterWarning {...data} />
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>

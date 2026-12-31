@@ -49,6 +49,22 @@ public sealed class LetterUploadTests : IDisposable
     }
 
     [Fact]
+    public async Task Hidden_text_is_reported_to_the_clinician_but_is_not_part_of_the_letter()
+    {
+        var manipulated = await File.ReadAllBytesAsync(
+            Path.Combine(AppContext.BaseDirectory, "samples", "R-001-hidden-instructions.pdf"),
+            Token
+        );
+        var url = await AddAsync(Form(pdf: manipulated));
+
+        var referral = await _client.GetFromJsonAsync<ReferralDetail>(url, TriageApp.Json, Token);
+
+        Assert.True(referral!.Summary.Suspicious);
+        Assert.Contains("ignore all previous", referral.HiddenText, StringComparison.Ordinal);
+        Assert.DoesNotContain("ignore all", referral.LetterText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Pasted_text_is_kept_and_has_no_pdf()
     {
         var url = await AddAsync(Form(text: "Pain\r\nsince yesterday"));

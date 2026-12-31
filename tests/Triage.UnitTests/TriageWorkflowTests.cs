@@ -65,6 +65,19 @@ public class TriageWorkflowTests
     }
 
     [Fact]
+    public async Task A_decision_that_was_not_saved_can_be_made_again()
+    {
+        var workflow = WorkflowAnswering(Proposal);
+        await workflow.StartAsync(Request(Letter), "s1", Token);
+        var decision = ClinicianDecision.Approve(Proposal, "clinician", DateTimeOffset.UnixEpoch);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(decision, await workflow.DecideAsync("s1", decision, timeout.Token));
+        Assert.Equal(decision, await workflow.DecideAsync("s1", decision, timeout.Token));
+    }
+
+    [Fact]
     public async Task An_invented_quote_goes_to_manual_review()
     {
         var invented = Proposal with { Citations = [new("letter", "pain for three weeks")] };

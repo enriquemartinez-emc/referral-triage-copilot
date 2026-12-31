@@ -13,9 +13,14 @@ public sealed class EvalRunner(
     IChatClient model,
     IClinicalToolsProvider tools,
     SyntheticData data,
-    EvalSet set
+    EvalSet set,
+    TimeSpan pause = default
 )
 {
+    /// <summary>More failures in a row mean the service is refusing us, and going on would only waste quota.</summary>
+    private const int MaxFailuresInARow = 2;
+
+    /// <returns>The results so far. Fewer than the cases when the run stopped early.</returns>
     public async Task<IReadOnlyList<EvalResult>> RunAsync(
         IReadOnlyList<EvalCase> cases,
         Action<EvalResult> onResult,
@@ -23,11 +28,23 @@ public sealed class EvalRunner(
     )
     {
         var results = new List<EvalResult>();
+        var failures = 0;
         foreach (var item in cases)
         {
             var result = await RunAsync(item, cancellationToken);
             results.Add(result);
             onResult(result);
+
+            failures = result.Error is null ? 0 : failures + 1;
+            if (failures == MaxFailuresInARow)
+            {
+                break;
+            }
+
+            if (results.Count < cases.Count)
+            {
+                await Task.Delay(pause, cancellationToken);
+            }
         }
 
         return results;

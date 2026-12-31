@@ -6,7 +6,7 @@ namespace Triage.Core.Safety;
 
 /// <param name="Guideline">The ID of the guideline the rule comes from.</param>
 /// <param name="Rule">The emergency it describes.</param>
-/// <param name="Evidence">The passages that matched, from the letter or the medicine list.</param>
+/// <param name="Evidence">The passages that matched, from the letter or the patient record.</param>
 public sealed record RedFlag(string Guideline, string Rule, IReadOnlyList<string> Evidence);
 
 /// <summary>
@@ -191,8 +191,8 @@ public static class RedFlagRules
         ),
     ];
 
-    /// <param name="medicines">The medicine list, or null when it could not be read.</param>
-    public static IReadOnlyList<RedFlag> Find(string letter, string? medicines)
+    /// <param name="record">The patient record, or null when it could not be read.</param>
+    public static IReadOnlyList<RedFlag> Find(string letter, string? record)
     {
         var sentences = LetterText.Sentences(letter);
         var flags = new List<RedFlag>();
@@ -206,7 +206,12 @@ public static class RedFlagRules
 
         if (BlackStools(sentences) is { } stools)
         {
-            var recorded = medicines?.Split('\n').Where(line => Anticoagulant([line]) is not null);
+            var recorded = record
+                ?.Split('\n')
+                .Where(line =>
+                    !line.StartsWith("Allergies:", StringComparison.Ordinal)
+                    && Anticoagulant([line]) is not null
+                );
             string[] anticoagulants = [.. Anticoagulant(sentences) ?? [], .. recorded ?? []];
             if (anticoagulants.Length > 0)
             {
@@ -218,7 +223,7 @@ public static class RedFlagRules
                     )
                 );
             }
-            else if (medicines is null)
+            else if (record is null)
             {
                 // Unknown is not the same as safe.
                 flags.Add(

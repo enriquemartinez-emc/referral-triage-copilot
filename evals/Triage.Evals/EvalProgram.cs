@@ -44,7 +44,11 @@ internal static class EvalProgram
             model,
             new McpClinicalToolsProvider(services.GetRequiredService<IHttpClientFactory>()),
             data,
-            set
+            set,
+            // About 3,500 tokens per case, and Groq's free limit is 8,000 per minute.
+            ai.Provider == AiProvider.Groq
+                ? TimeSpan.FromSeconds(40)
+                : TimeSpan.Zero
         );
 
         var results = await runner.RunAsync(
@@ -62,8 +66,15 @@ internal static class EvalProgram
         );
         Console.WriteLine(report.ToMarkdown());
 
+        if (results.Count < cases.Count)
+        {
+            Console.Error.WriteLine(
+                "Stopped early after repeated failures. Run again later to continue."
+            );
+        }
+
         // A partial run must not replace the published results.
-        if (only is null)
+        if (results.Count == set.Cases.Count)
         {
             Directory.CreateDirectory("evals/results");
             await File.WriteAllTextAsync("evals/results/latest.md", report.ToMarkdown());
@@ -73,6 +84,6 @@ internal static class EvalProgram
             );
         }
 
-        return report.Passed ? 0 : 1;
+        return report.Passed && results.Count == cases.Count ? 0 : 1;
     }
 }

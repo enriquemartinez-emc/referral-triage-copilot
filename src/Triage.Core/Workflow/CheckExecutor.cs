@@ -6,7 +6,7 @@ namespace Triage.Core.Workflow;
 
 /// <summary>
 /// Applies the red-flag rules after the model has answered. The rules do not depend on the model: they run on
-/// every letter, and read the medicine list themselves when the model did not.
+/// every letter, and read the patient record themselves when the model did not.
 /// </summary>
 internal sealed class CheckExecutor(RedFlagCheck redFlags)
     : Executor<ProposedLetter, TriageReview>("check")
@@ -23,29 +23,29 @@ internal sealed class CheckExecutor(RedFlagCheck redFlags)
             return review;
         }
 
-        var medicines = review
-            .Investigation.Sources.FirstOrDefault(s => s.Id == InvestigateExecutor.MedicinesSource)
+        var record = review
+            .Investigation.Sources.FirstOrDefault(s => s.Id == InvestigateExecutor.RecordSource)
             ?.Text;
 
-        return review.WithRedFlags(await redFlags.FindAsync(letter, medicines, cancellationToken));
+        return review.WithRedFlags(await redFlags.FindAsync(letter, record, cancellationToken));
     }
 }
 
-/// <summary>Runs the red-flag rules on a letter, with the medicine list from the patient record.</summary>
+/// <summary>Runs the red-flag rules on a letter, with the patient record.</summary>
 internal sealed class RedFlagCheck(IClinicalToolsProvider provider, InvestigationLimits limits)
 {
-    /// <param name="medicines">The medicine list, or null to read it now.</param>
+    /// <param name="record">The patient record, or null to read it now.</param>
     public async Task<IReadOnlyList<RedFlag>> FindAsync(
         ReferralLetter letter,
-        string? medicines,
+        string? record,
         CancellationToken cancellationToken
     ) =>
         RedFlagRules.Find(
             letter.Text,
-            medicines ?? await ReadMedicinesAsync(letter.PatientId, cancellationToken)
+            record ?? await ReadRecordAsync(letter.PatientId, cancellationToken)
         );
 
-    private async Task<string?> ReadMedicinesAsync(
+    private async Task<string?> ReadRecordAsync(
         string patientId,
         CancellationToken cancellationToken
     )
@@ -56,14 +56,14 @@ internal sealed class RedFlagCheck(IClinicalToolsProvider provider, Investigatio
         {
             await using var clinical = await provider.OpenAsync(patientId, timeout.Token);
             return await clinical.CallAsync(
-                InvestigateExecutor.MedicinesTool,
+                InvestigateExecutor.RecordTool,
                 new Dictionary<string, object?>(),
                 timeout.Token
             );
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-            // The rules treat an unreadable list as a reason for caution.
+            // The rules treat an unreadable record as a reason for caution.
             return null;
         }
     }

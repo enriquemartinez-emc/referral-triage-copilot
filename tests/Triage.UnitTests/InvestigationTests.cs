@@ -51,10 +51,10 @@ public sealed class InvestigationTests : IDisposable
         var tools = Answering();
         var model = Model(
             [
-                [Call("get_medications"), Search("black stools")],
+                [Call("get_patient_record"), Search("black stools")],
             ],
             LetterQuote,
-            new("medications", "Apixaban, 5 mg"),
+            new("patient_record", "Apixaban, 5 mg"),
             new("bowel-symptoms", "Black stools in a person taking an anticoagulant")
         );
 
@@ -65,24 +65,24 @@ public sealed class InvestigationTests : IDisposable
         Assert.Equal(["P-1"], tools.OpenedFor);
         Assert.False(review.Investigation.LimitReached);
         Assert.Equal(
-            [("Medicines", null), ("Guideline search", "black stools")],
+            [("Patient record", null), ("Guideline search", "black stools")],
             review.Investigation.Lookups.Select(l => (l.Title, l.Query))
         );
         Assert.Equal(
-            ["Medicines", "Guideline: Bowel symptoms", "Guideline: Back pain"],
+            ["Patient record", "Guideline: Bowel symptoms", "Guideline: Back pain"],
             review.Investigation.Sources.Select(s => s.Title)
         );
     }
 
     [Theory]
     [InlineData("letter", "Apixaban, 5 mg twice daily")]
-    [InlineData("medications", "Apixaban, 10 mg twice daily")]
-    [InlineData("recent_results", "Apixaban, 5 mg twice daily")]
+    [InlineData("patient_record", "Apixaban, 10 mg twice daily")]
+    [InlineData("back-pain", "Apixaban, 5 mg twice daily")]
     public async Task A_quote_must_be_in_the_source_it_names(string source, string quote)
     {
         var model = Model(
             [
-                [Call("get_medications")],
+                [Call("get_patient_record")],
             ],
             LetterQuote,
             new(source, quote)
@@ -118,7 +118,7 @@ public sealed class InvestigationTests : IDisposable
         var model = Model(
             [
                 [Search("a")],
-                [Search("b"), Call("get_medications")],
+                [Search("b"), Call("get_patient_record")],
             ],
             LetterQuote
         );
@@ -133,7 +133,7 @@ public sealed class InvestigationTests : IDisposable
     public async Task Too_many_lookups_in_one_turn_are_cut_off()
     {
         var tools = Answering();
-        var calls = Enumerable.Range(0, 20).Select(_ => Call("get_medications")).ToArray();
+        var calls = Enumerable.Range(0, 20).Select(_ => Call("get_patient_record")).ToArray();
 
         var review = await RunAsync(Model([calls], LetterQuote), tools);
 
@@ -145,7 +145,7 @@ public sealed class InvestigationTests : IDisposable
     [Fact]
     public async Task A_model_that_never_stops_is_cut_off_after_three_turns()
     {
-        var turns = Enumerable.Repeat(new[] { Call("get_medications") }, 50).ToArray();
+        var turns = Enumerable.Repeat(new[] { Call("get_patient_record") }, 50).ToArray();
         var model = Model(turns, LetterQuote);
 
         var review = await RunAsync(model, Answering());
@@ -159,7 +159,7 @@ public sealed class InvestigationTests : IDisposable
     {
         var model = Model(
             [
-                [Call("get_medications")],
+                [Call("get_patient_record")],
             ],
             LetterQuote
         );
@@ -168,7 +168,7 @@ public sealed class InvestigationTests : IDisposable
 
         Assert.False(Assert.Single(review.Investigation.Lookups).Succeeded);
         Assert.Contains(
-            "Failed lookups: Medicines",
+            "Failed lookups: Patient record",
             model.Requests[^1][^1].Text,
             StringComparison.Ordinal
         );
@@ -189,7 +189,7 @@ public sealed class InvestigationTests : IDisposable
         var review = await RunAsync(
             Model(
                 [
-                    [Call("get_medications")],
+                    [Call("get_patient_record")],
                 ],
                 LetterQuote
             ),
@@ -216,7 +216,7 @@ public sealed class InvestigationTests : IDisposable
             RunAsync(
                 Model(
                     [
-                        [Call("get_medications")],
+                        [Call("get_patient_record")],
                     ],
                     LetterQuote
                 ),
@@ -246,7 +246,7 @@ public sealed class InvestigationTests : IDisposable
         var review = await RunAsync(model, tools);
 
         Assert.DoesNotContain("delete_patient", offered);
-        Assert.Equal(4, offered.Distinct().Count());
+        Assert.Equal(2, offered.Distinct().Count());
         Assert.DoesNotContain("delete_patient", tools.Called);
         Assert.False(Assert.Single(review.Investigation.Lookups).Succeeded);
     }
@@ -302,8 +302,8 @@ public sealed class InvestigationTests : IDisposable
     {
         var model = Model(
             [
-                [Call("get_medications"), Search("black stools")],
-                [Call("get_recent_results")],
+                [Call("get_patient_record"), Search("black stools")],
+                [Search("anticoagulant")],
             ],
             LetterQuote
         );

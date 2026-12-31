@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Triage.Api.Persistence;
 using Triage.Core.Data;
 
 namespace Triage.Api;
@@ -9,7 +11,8 @@ public sealed record ReferralSummary(
     string PatientName,
     string Subject,
     string From,
-    DateTimeOffset ReceivedAt
+    DateTimeOffset ReceivedAt,
+    ReferralStatus Status
 );
 
 public sealed record ReferralDetail(ReferralSummary Summary, string LetterText);
@@ -23,28 +26,44 @@ public static class ReferralEndpoints
         group.MapGet("/{id}", Get).WithName("GetReferral");
     }
 
-    private static Ok<List<ReferralSummary>> List(SyntheticData data) =>
-        TypedResults.Ok(
-            data.Letters.Keys.Select(id => Summarize(data, id))
-                .OrderByDescending(r => r.ReceivedAt)
-                .ToList()
-        );
-
-    private static Results<Ok<ReferralDetail>, NotFound> Get(string id, SyntheticData data) =>
-        data.Letters.TryGetValue(id, out var letter)
-            ? TypedResults.Ok(new ReferralDetail(Summarize(data, id), letter.Text))
-            : TypedResults.NotFound();
-
-    private static ReferralSummary Summarize(SyntheticData data, string id)
+    private static async Task<Ok<List<ReferralSummary>>> List(
+        TriageDbContext db,
+        SyntheticData data,
+        CancellationToken cancellationToken
+    )
     {
-        var letter = data.Letters[id];
-        return new ReferralSummary(
-            letter.Id,
-            letter.PatientId,
-            data.Patients[letter.PatientId].Name,
-            letter.Subject,
-            letter.From,
-            letter.ReceivedAt
-        );
+        var referrals = await db
+            .Referrals.AsNoTracking()
+            .OrderByDescending(r => r.ReceivedAt)
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Ok(referrals.ConvertAll(r => Summarize(r, data)));
     }
+
+    private static async Task<Results<Ok<ReferralDetail>, NotFound>> Get(
+        string id,
+        TriageDbContext db,
+        SyntheticData data,
+        CancellationToken cancellationToken
+    )
+    {
+        var referral = await db
+            .Referrals.AsNoTracking()
+            .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+        return referral is null
+            ? TypedResults.NotFound()
+            : TypedResults.Ok(new ReferralDetail(Summarize(referral, data), referral.LetterText));
+    }
+
+    private static ReferralSummary Summarize(Referral referral, SyntheticData data) =>
+        new(
+            referral.Id,
+            referral.PatientId,
+            data.Patients[referral.PatientId].Name,
+            referral.Subject,
+            referral.From,
+            referral.ReceivedAt,
+            referral.Status
+        );
 }

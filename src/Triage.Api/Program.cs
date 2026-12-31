@@ -1,4 +1,7 @@
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 using Triage.Api;
+using Triage.Api.Persistence;
 using Triage.Core.Data;
 using Triage.ServiceDefaults;
 
@@ -6,8 +9,18 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter())
+);
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(SyntheticData.Load(Path.Combine(AppContext.BaseDirectory, "data")));
+builder.Services.AddDbContext<TriageDbContext>(
+    (services, options) =>
+        options.UseNpgsql(
+            services.GetRequiredService<IConfiguration>().GetConnectionString("triage")
+        )
+);
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 var app = builder.Build();
 
@@ -27,6 +40,7 @@ app.MapReferrals();
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
-app.Run();
+await app.Services.InitializeDatabaseAsync();
+await app.RunAsync();
 
 public partial class Program;

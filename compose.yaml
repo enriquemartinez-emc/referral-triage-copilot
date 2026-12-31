@@ -4,10 +4,28 @@ services:
     build: .
     ports:
       - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
+      ConnectionStrings__triage: Host=postgres;Database=triage;Username=postgres;Password=local-demo-only
       OTEL_SERVICE_NAME: api
       OTEL_EXPORTER_OTLP_ENDPOINT: http://dashboard:18889
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+
+  # Not published to the host: only the app can reach it.
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: triage
+      POSTGRES_PASSWORD: local-demo-only
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      # -h: ignore the temporary socket-only server that runs during first start.
+      test: pg_isready -h 127.0.0.1 -U postgres -d triage
+      interval: 2s
+      retries: 30
 
   # Traces, metrics and logs. No login, so it is only reachable from this machine.
   dashboard:
@@ -16,3 +34,6 @@ services:
       - "127.0.0.1:18888:18888"
     environment:
       ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+
+volumes:
+  postgres:

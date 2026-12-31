@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using Triage.Core.Domain;
+using Triage.Core.Safety;
 
 namespace Triage.Core.Workflow;
 
@@ -13,7 +14,7 @@ internal sealed partial class InvestigateExecutor(
     IChatClient chatClient,
     IClinicalToolsProvider provider,
     InvestigationLimits limits
-) : Executor<ReferralLetter, InvestigatedLetter>("investigate")
+) : Executor<TriageRequest, InvestigatedLetter>("investigate")
 {
     public const string MedicinesTool = "get_medications";
     public const string MedicinesSource = "medications";
@@ -34,12 +35,12 @@ internal sealed partial class InvestigateExecutor(
     private static readonly string Prompt = PromptFile.Read("investigate.v1");
 
     public override async ValueTask<InvestigatedLetter> HandleAsync(
-        ReferralLetter message,
+        TriageRequest message,
         IWorkflowContext context,
         CancellationToken cancellationToken = default
     )
     {
-        if (string.IsNullOrWhiteSpace(message.Text))
+        if (string.IsNullOrWhiteSpace(message.Letter.Text))
         {
             return new InvestigatedLetter(message, Investigation.Empty);
         }
@@ -57,10 +58,12 @@ internal sealed partial class InvestigateExecutor(
     }
 
     private async Task<Investigation> InvestigateAsync(
-        ReferralLetter letter,
+        TriageRequest request,
         CancellationToken cancellationToken
     )
     {
+        var letter = request.Letter;
+        var mask = request.CreateMask();
         await using var clinical = await provider.OpenAsync(letter.PatientId, cancellationToken);
         var options = new ChatOptions
         {
@@ -77,7 +80,7 @@ internal sealed partial class InvestigateExecutor(
         List<ChatMessage> messages =
         [
             new(ChatRole.System, Prompt),
-            new(ChatRole.User, $"<letter>\n{letter.Text}\n</letter>"),
+            new(ChatRole.User, $"<letter>\n{mask.Apply(letter.Text).Text}\n</letter>"),
         ];
         var lookups = new List<Lookup>();
         var sources = new List<Source>();
@@ -102,10 +105,10 @@ internal sealed partial class InvestigateExecutor(
             var results = new List<AIContent>();
             foreach (var call in allowed)
             {
-                var (lookup, found, text) = await RunAsync(clinical, call, cancellationToken);
+                var (lookup, found, text) = await RunAsync(clinical, call, mask, cancellationToken);
                 lookups.Add(lookup);
                 sources.AddRange(found.Where(f => sources.TrueForAll(s => s.Id != f.Id)));
-                results.Add(new FunctionResultContent(call.CallId, text));
+                results.Add(new FunctionResultContent(call.CallId, mask.Apply(text).Text));
             }
 
             if (lookups.Count >= limits.Lookups)
@@ -129,6 +132,7 @@ internal sealed partial class InvestigateExecutor(
     private async Task<(Lookup Lookup, IReadOnlyList<Source> Found, string Text)> RunAsync(
         IClinicalTools clinical,
         FunctionCallContent call,
+        IdentifierMask mask,
         CancellationToken cancellationToken
     )
     {
@@ -141,17 +145,23 @@ internal sealed partial class InvestigateExecutor(
             );
         }
 
-        var arguments = call.Arguments ?? new Dictionary<string, object?>();
+        var arguments = new Dictionary<string, object?>(
+            call.Arguments ?? new Dictionary<string, object?>()
+        );
         var query =
             call.Name == GuidelineSearch && arguments.TryGetValue("query", out var value)
-                ? value?.ToString()
+                ? mask.Apply(value?.ToString() ?? "").Text
                 : null;
+        if (query is not null)
+        {
+            arguments["query"] = query;
+        }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(limits.PerLookup);
         try
         {
-            var text = await clinical.CallAsync(call.Name, arguments.AsReadOnly(), timeout.Token);
+            var text = await clinical.CallAsync(call.Name, arguments, timeout.Token);
             IReadOnlyList<Source> found =
                 call.Name == GuidelineSearch
                     ? ReadGuidelines(text)

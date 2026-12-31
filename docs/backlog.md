@@ -17,7 +17,7 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 
 | Step | Today | When finished |
 |---|---|---|
-| Read the letter | Text or PDF; removes hidden text and flags instructions to an AI | Also masks names and similar (M4) |
+| Read the letter | Text or PDF; removes hidden text and flags instructions to an AI; masks names and similar for the model | Same |
 | Look things up | Patient record and guidelines, chosen by the agent | Same |
 | Propose | From the letter and what was looked up | Same |
 | Check | Format is valid, every quote exists in its source, and red-flag rules can only raise urgency | Same |
@@ -90,9 +90,9 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 - [x] Instructions aimed at an AI are flagged to the clinician
 - [x] A sample PDF with hidden instructions for the demo
 
-**[#27](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/27) Identifier masking**
-- [ ] Names, phone numbers and similar are masked before text leaves for a hosted model
-- [ ] Quotes still match the original letter after masking
+**[#27](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/27) Identifier masking** (built, integration tests not run yet)
+- [x] Names, phone numbers and similar are masked before text leaves for a hosted model. Names we do not know can slip through
+- [x] Quotes still match the original letter after masking
 
 **[#28](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/28) Red-flag rules**
 - [x] Rules in plain code for the emergencies in our fictional guidelines

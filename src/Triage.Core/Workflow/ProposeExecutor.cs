@@ -29,20 +29,23 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
         CancellationToken cancellationToken = default
     )
     {
-        var (letter, investigation) = message;
+        var (request, investigation) = message;
+        var letter = request.Letter;
         if (string.IsNullOrWhiteSpace(letter.Text))
         {
             return Result(null, ["The letter has no readable text. It may be a scanned image."]);
         }
 
         // Exactly the texts the model was given, so a quote cannot come from anywhere else.
-        var sources = investigation.Sources.ToDictionary(s => s.Id, s => s.Text);
-        sources[Citation.LetterSource] = letter.Text;
+        var mask = request.CreateMask();
+        var masked = investigation.Sources.ToDictionary(s => s.Id, s => mask.Apply(s.Text));
+        masked[Citation.LetterSource] = mask.Apply(letter.Text);
+        var sources = masked.ToDictionary(m => m.Key, m => m.Value.Text);
 
         List<ChatMessage> messages =
         [
             new(ChatRole.System, Prompt),
-            new(ChatRole.User, Describe(letter, investigation)),
+            new(ChatRole.User, Describe(sources, investigation)),
         ];
         IReadOnlyList<string> problems = [];
         for (var attempt = 0; attempt < MaxAttempts; attempt++)
@@ -56,9 +59,24 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
             problems = proposal is null
                 ? ["The model's answer could not be read."]
                 : ProposalValidator.Validate(proposal, sources);
-            if (problems.Count == 0)
+            if (proposal is not null && problems.Count == 0)
             {
-                return Result(proposal, problems);
+                // The clinician reads quotes in the original words.
+                return Result(
+                    proposal with
+                    {
+                        Citations =
+                        [
+                            .. proposal.Citations.Select(c =>
+                                c with
+                                {
+                                    Quote = masked[c.SourceId].Restore(c.Quote)!,
+                                }
+                            ),
+                        ],
+                    },
+                    problems
+                );
             }
 
             messages.Add(new ChatMessage(ChatRole.Assistant, response.Text));
@@ -76,11 +94,11 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
             new(letter, new TriageReview(accepted, found) { Investigation = investigation });
     }
 
-    private static string Describe(ReferralLetter letter, Investigation investigation)
+    private static string Describe(Dictionary<string, string> sources, Investigation investigation)
     {
-        var parts = new List<string> { $"<letter>\n{letter.Text}\n</letter>" };
+        var parts = new List<string> { $"<letter>\n{sources[Citation.LetterSource]}\n</letter>" };
         parts.AddRange(
-            investigation.Sources.Select(s => $"<source id=\"{s.Id}\">\n{s.Text}\n</source>")
+            investigation.Sources.Select(s => $"<source id=\"{s.Id}\">\n{sources[s.Id]}\n</source>")
         );
 
         var failed = investigation.Lookups.Where(l => !l.Succeeded).Select(l => l.Title).Distinct();

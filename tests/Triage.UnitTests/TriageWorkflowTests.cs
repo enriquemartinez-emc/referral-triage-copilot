@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Triage.Core.Domain;
+using Triage.Core.Safety;
 using Triage.Core.Workflow;
 
 namespace Triage.UnitTests;
@@ -27,12 +28,15 @@ public class TriageWorkflowTests
 
     private readonly InMemoryStore _store = new();
 
+    private static TriageRequest Request(ReferralLetter letter) =>
+        new(letter, new PatientIdentity("P-1", "Ada Moss", new DateOnly(1950, 2, 1)));
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Pauses_with_a_valid_proposal_for_the_clinician()
     {
-        var review = await WorkflowAnswering(Proposal).StartAsync(Letter, "s1", Token);
+        var review = await WorkflowAnswering(Proposal).StartAsync(Request(Letter), "s1", Token);
 
         Assert.Empty(review.Problems);
         Assert.Equal(Urgency.Emergency, review.Proposal?.Urgency);
@@ -41,7 +45,7 @@ public class TriageWorkflowTests
     [Fact]
     public async Task A_decision_resumes_the_run_after_a_restart_without_calling_the_model_again()
     {
-        await WorkflowAnswering(Proposal).StartAsync(Letter, "s1", Token);
+        await WorkflowAnswering(Proposal).StartAsync(Request(Letter), "s1", Token);
         var restarted = new TriageWorkflow(
             new StubChatClient(() => throw new InvalidOperationException("Model called again")),
             new StubClinicalTools(),
@@ -64,7 +68,7 @@ public class TriageWorkflowTests
     {
         var invented = Proposal with { Citations = [new("letter", "pain for three weeks")] };
 
-        var review = await WorkflowAnswering(invented).StartAsync(Letter, "s1", Token);
+        var review = await WorkflowAnswering(invented).StartAsync(Request(Letter), "s1", Token);
 
         Assert.Null(review.Proposal);
         Assert.Single(review.Problems);
@@ -78,7 +82,7 @@ public class TriageWorkflowTests
     [InlineData("""{"outcome":"Triage","urgency":"Whenever"}""")]
     public async Task An_unreadable_answer_goes_to_manual_review(string answer)
     {
-        var review = await Workflow(() => answer).StartAsync(Letter, "s1", Token);
+        var review = await Workflow(() => answer).StartAsync(Request(Letter), "s1", Token);
 
         Assert.Null(review.Proposal);
         Assert.NotEmpty(review.Problems);
@@ -96,7 +100,7 @@ public class TriageWorkflowTests
         ));
 
         var review = await new TriageWorkflow(model, new StubClinicalTools(), _store).StartAsync(
-            Letter,
+            Request(Letter),
             "s1",
             Token
         );
@@ -111,7 +115,7 @@ public class TriageWorkflowTests
     {
         var talkedDown = Proposal with { Urgency = Urgency.Routine };
 
-        var review = await WorkflowAnswering(talkedDown).StartAsync(Letter, "s1", Token);
+        var review = await WorkflowAnswering(talkedDown).StartAsync(Request(Letter), "s1", Token);
 
         Assert.Equal(Urgency.Emergency, review.Proposal?.Urgency);
         Assert.Equal(Urgency.Routine, review.RaisedFrom?.Urgency);
@@ -123,7 +127,7 @@ public class TriageWorkflowTests
     {
         var workflow = Workflow(() => throw new InvalidOperationException("Model called"));
 
-        var review = await workflow.StartAsync(Letter with { Text = " \n" }, "s1", Token);
+        var review = await workflow.StartAsync(Request(Letter with { Text = " \n" }), "s1", Token);
 
         Assert.Null(review.Proposal);
         Assert.Contains(
@@ -136,7 +140,8 @@ public class TriageWorkflowTests
     [Fact]
     public async Task A_model_failure_is_reported_and_not_turned_into_a_review() =>
         await Assert.ThrowsAnyAsync<Exception>(() =>
-            Workflow(() => throw new HttpRequestException("down")).StartAsync(Letter, "s1", Token)
+            Workflow(() => throw new HttpRequestException("down"))
+                .StartAsync(Request(Letter), "s1", Token)
         );
 
     private TriageWorkflow WorkflowAnswering(TriageProposal proposal) =>

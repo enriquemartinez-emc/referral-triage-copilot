@@ -18,6 +18,9 @@ the demo will then work without a key.
 Rules in plain code look for emergencies in every letter that is triaged. They can raise the proposed urgency, never
 lower it, and they work even when the model is down.
 
+Names, birth dates, phone numbers and similar are replaced with placeholders before a letter goes to the model. This
+lowers the risk but does not make a letter anonymous, so use fictional letters only.
+
 Letters that hide text or seem to address an AI are flagged, and hidden text never reaches the model. To see this
 without a key, upload `data/samples/R-001-hidden-instructions.pdf`.
 

@@ -44,14 +44,14 @@ public sealed class TriageWorkflow(
 
     /// <summary>Runs until the clinician is needed.</summary>
     public async Task<TriageReview> StartAsync(
-        ReferralLetter letter,
+        TriageRequest triageRequest,
         string sessionId,
         CancellationToken cancellationToken
     )
     {
         await using var run = await InProcessExecution.RunStreamingAsync(
             Build(),
-            letter,
+            triageRequest,
             _checkpoints,
             sessionId,
             cancellationToken

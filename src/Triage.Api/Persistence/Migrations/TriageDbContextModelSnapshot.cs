@@ -54,6 +54,9 @@ namespace Triage.Api.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("HiddenText")
+                        .HasColumnType("text");
+
                     b.Property<string>("LetterText")
                         .IsRequired()
                         .HasColumnType("text");

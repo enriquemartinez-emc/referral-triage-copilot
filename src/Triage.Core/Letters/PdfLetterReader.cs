@@ -1,6 +1,7 @@
 using System.Text;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Util;
 
 namespace Triage.Core.Letters;
 
@@ -18,8 +19,9 @@ public sealed record LetterWord(
     double Height
 );
 
-/// <param name="Text">Empty when the PDF has no text, for example when it is a scan.</param>
-public sealed record PdfLetter(string Text, IReadOnlyList<LetterWord> Words);
+/// <param name="Text">What a reader sees. Empty when the PDF has no visible text, for example when it is a scan.</param>
+/// <param name="HiddenText">Text in the file that a reader cannot see. It is never given to the model.</param>
+public sealed record PdfLetter(string Text, IReadOnlyList<LetterWord> Words, string HiddenText);
 
 /// <summary>The file cannot be used. The message is safe to show to the person who uploaded it.</summary>
 public sealed class LetterRejectedException(string message) : Exception(message);
@@ -62,24 +64,38 @@ public static class PdfLetterReader
     {
         var text = new StringBuilder();
         var words = new List<LetterWord>();
+        var hidden = new List<string>();
+        var hiddenLength = 0;
         (int Page, Word Word)? previous = null;
 
         foreach (var page in document.GetPages())
         {
             var area = page.CropBox.Bounds;
-            foreach (var word in page.GetWords())
+            // Split before forming words, so hidden letters cannot change a visible word.
+            var visibility = new PageVisibility(page);
+            var letters = page.Letters.ToLookup(visibility.IsHidden);
+            foreach (var word in DefaultWordExtractor.Instance.GetWords([.. letters[true]]))
             {
-                text.Append(Separator(previous, page.Number, word));
-                if (text.Length + word.Text.Length > MaxCharacters)
+                AddHidden(word.Text);
+            }
+
+            foreach (var word in DefaultWordExtractor.Instance.GetWords([.. letters[false]]))
+            {
+                var (visible, invisible) = LetterScreening.RemoveInvisible(word.Text);
+                AddHidden(invisible);
+                if (visible.Length == 0)
                 {
-                    throw new LetterRejectedException("The letter is too long.");
+                    continue;
                 }
+
+                text.Append(Separator(previous, page.Number, word));
+                CheckLength(text.Length + visible.Length);
 
                 var box = word.BoundingBox;
                 words.Add(
                     new LetterWord(
                         text.Length,
-                        word.Text.Length,
+                        visible.Length,
                         page.Number,
                         (box.Left - area.Left) / area.Width,
                         (area.Top - box.Top) / area.Height,
@@ -87,7 +103,7 @@ public static class PdfLetterReader
                         box.Height / area.Height
                     )
                 );
-                text.Append(word.Text);
+                text.Append(visible);
                 previous = (page.Number, word);
             }
         }
@@ -97,7 +113,25 @@ public static class PdfLetterReader
             text.Append('\n');
         }
 
-        return new PdfLetter(text.ToString(), words);
+        return new PdfLetter(text.ToString(), words, string.Join(' ', hidden));
+
+        void AddHidden(string value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                hiddenLength += value.Length + 1;
+                CheckLength(hiddenLength);
+                hidden.Add(value);
+            }
+        }
+    }
+
+    private static void CheckLength(int length)
+    {
+        if (length > MaxCharacters)
+        {
+            throw new LetterRejectedException("The letter is too long.");
+        }
     }
 
     /// <summary>Joins wrapped lines with a space and starts a new paragraph after a larger gap.</summary>

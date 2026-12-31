@@ -91,6 +91,9 @@ public static class LetterUpload
             return TypedResults.ValidationProblem(errors);
         }
 
+        var (visible, hidden) = pdf is null
+            ? LetterScreening.RemoveInvisible(text!.ReplaceLineEndings("\n"))
+            : (pdf.Text, pdf.HiddenText);
         var referral = new Referral
         {
             Id = $"U-{Guid.NewGuid():N}",
@@ -98,7 +101,8 @@ public static class LetterUpload
             Subject = subject!.Trim(),
             From = from!.Trim(),
             ReceivedAt = clock.GetUtcNow(),
-            LetterText = pdf?.Text ?? text!.ReplaceLineEndings("\n"),
+            LetterText = visible,
+            HiddenText = hidden.Length > 0 ? hidden : null,
         };
         db.Referrals.Add(referral);
         if (pdf is not null)

@@ -29,6 +29,9 @@ public sealed class Referral
 
     public required string LetterText { get; init; }
 
+    /// <summary>Text in the letter that a reader cannot see. Shown to the clinician, never given to the model.</summary>
+    public string? HiddenText { get; init; }
+
     public ReferralStatus Status { get; set; } = ReferralStatus.New;
 
     /// <summary>The workflow run that holds this referral's checkpoints.</summary>

@@ -56,6 +56,10 @@ public sealed class TriageDbContext(DbContextOptions<TriageDbContext> options) :
         modelBuilder.Entity<TriageEvent>(triageEvent =>
         {
             triageEvent.Property(e => e.Status).HasConversion<string>().HasMaxLength(40);
+            triageEvent.Property(e => e.Model).HasMaxLength(200);
+            triageEvent.Property(e => e.Error).HasMaxLength(200);
+            StoreAsJson(triageEvent.Property(e => e.Review));
+            StoreAsJson(triageEvent.Property(e => e.Decision));
             triageEvent.HasOne<Referral>().WithMany().HasForeignKey(e => e.ReferralId);
         });
 

@@ -85,13 +85,17 @@ public sealed class TriageWorkflow(
         CancellationToken cancellationToken
     )
     {
-        var checkpoint = await _checkpoints.GetLatestCheckpointAsync(sessionId, cancellationToken)
+        var paused = CheckpointManager.CreateJson(
+            new PausedCheckpointStore(checkpoints),
+            JsonSerializerOptions.Web
+        );
+        var checkpoint = await paused.GetLatestCheckpointAsync(sessionId, cancellationToken)
             ?? throw new InvalidOperationException("There is no paused workflow for this session.");
 
         await using var run = await InProcessExecution.ResumeStreamingAsync(
             Build(),
             checkpoint,
-            _checkpoints,
+            paused,
             cancellationToken
         );
 

@@ -27,10 +27,14 @@ builder.Services.AddDbContext<TriageDbContext>(
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 builder.Services.AddSingleton(services =>
+    services.GetRequiredService<IConfiguration>().GetSection("Ai").Get<AiOptions>()
+    ?? new AiOptions()
+);
+builder.Services.AddSingleton(services =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();
     return ChatClientFactory.Create(
-        configuration.GetSection("Ai").Get<AiOptions>() ?? new AiOptions(),
+        services.GetRequiredService<AiOptions>(),
         configuration["Groq:ApiKey"],
         Path.Combine(AppContext.BaseDirectory, "recordings")
     );

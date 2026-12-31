@@ -94,6 +94,19 @@ export interface ReferralDetail {
   decision: Decision | null;
 }
 
+export interface HistoryEntry {
+  status: ReferralStatus;
+  at: string;
+  proposed: { outcome: Outcome; urgency: Urgency | null } | null;
+  raisedFrom: { outcome: Outcome; urgency: Urgency | null } | null;
+  redFlags: string[];
+  problems: string[];
+  decision: Decision | null;
+  /** The provider and model that were asked. */
+  model: string | null;
+  error: string | null;
+}
+
 export interface PatientOption {
   id: string;
   name: string;
@@ -138,6 +151,12 @@ export const referralQuery = (id: string) =>
   queryOptions({
     queryKey: ['referrals', id],
     queryFn: ({ signal }) => getJson<ReferralDetail>(referralUrl(id), signal),
+  });
+
+export const historyQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['referrals', id, 'history'],
+    queryFn: ({ signal }) => getJson<HistoryEntry[]>(`${referralUrl(id)}/history`, signal),
   });
 
 export const patientsQuery = queryOptions({

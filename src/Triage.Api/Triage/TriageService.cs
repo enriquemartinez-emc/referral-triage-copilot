@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Triage.Api.Persistence;
+using Triage.Core.Ai;
 using Triage.Core.Data;
 using Triage.Core.Domain;
 using Triage.Core.Safety;
@@ -20,6 +21,7 @@ public sealed class TriageService(
     TriageWorkflow workflow,
     TriageQueue queue,
     SyntheticData data,
+    AiOptions ai,
     TimeProvider clock,
     ILogger<TriageService> logger
 )
@@ -30,6 +32,7 @@ public sealed class TriageService(
     /// <returns>False when triage has already started or finished.</returns>
     public async Task<bool> StartAsync(string id, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var started = await db
             .Referrals.Where(r =>
                 r.Id == id && (r.Status == ReferralStatus.New || r.Status == ReferralStatus.Failed)
@@ -43,7 +46,8 @@ public sealed class TriageService(
             return false;
         }
 
-        await AddEventAsync(id, ReferralStatus.Processing, cancellationToken);
+        await AddEventAsync(NewEvent(id, ReferralStatus.Processing), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         queue.Add(id);
         return true;
     }
@@ -58,6 +62,7 @@ public sealed class TriageService(
         }
 
         // A new session each time, so a retry never continues from a failed run.
+        string? error = null;
         referral.SessionId = Guid.NewGuid().ToString("N");
         try
         {
@@ -97,9 +102,30 @@ public sealed class TriageService(
                 e.GetType().Name
             );
             referral.Status = ReferralStatus.Failed;
+            error = e.GetType().Name;
         }
 
-        await AddEventAsync(id, referral.Status, cancellationToken);
+        await AddEventAsync(
+            NewEvent(
+                id,
+                referral.Status,
+                referral.Review,
+                model: $"{ai.Provider}: {ai.Model}",
+                error: error
+            ),
+            cancellationToken
+        );
+        if (error is not null)
+        {
+            TriageMetrics.Failures.Add(1);
+        }
+        else if (referral.Review?.Proposal is not null)
+        {
+            TriageMetrics.Proposals.Add(
+                1,
+                new KeyValuePair<string, object?>("raised", referral.Review.RaisedFrom is not null)
+            );
+        }
     }
 
     /// <returns>A problem to show the clinician, or null when the decision was saved.</returns>
@@ -145,8 +171,17 @@ public sealed class TriageService(
             return "This referral has changed in the meantime. Reload it and try again.";
         }
 
-        await AddEventAsync(id, ReferralStatus.Decided, cancellationToken);
+        await AddEventAsync(
+            NewEvent(id, ReferralStatus.Decided, decision: final),
+            cancellationToken
+        );
         await transaction.CommitAsync(cancellationToken);
+
+        var kind =
+            referral.Review?.Proposal is null ? "without_proposal"
+            : final.Action == DecisionAction.Approve ? "approved"
+            : "overridden";
+        TriageMetrics.Decisions.Add(1, new KeyValuePair<string, object?>("kind", kind));
         return null;
     }
 
@@ -189,20 +224,28 @@ public sealed class TriageService(
         );
     }
 
-    private async Task AddEventAsync(
+    private TriageEvent NewEvent(
         string id,
         ReferralStatus status,
-        CancellationToken cancellationToken
-    )
+        TriageReview? review = null,
+        ClinicianDecision? decision = null,
+        string? model = null,
+        string? error = null
+    ) =>
+        new()
+        {
+            ReferralId = id,
+            Status = status,
+            At = clock.GetUtcNow(),
+            Review = review,
+            Decision = decision,
+            Model = model,
+            Error = error,
+        };
+
+    private async Task AddEventAsync(TriageEvent item, CancellationToken cancellationToken)
     {
-        db.Events.Add(
-            new TriageEvent
-            {
-                ReferralId = id,
-                Status = status,
-                At = clock.GetUtcNow(),
-            }
-        );
+        db.Events.Add(item);
         await db.SaveChangesAsync(cancellationToken);
     }
 }

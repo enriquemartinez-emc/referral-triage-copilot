@@ -36,6 +36,19 @@ public sealed record ReferralDetail(
     ClinicianDecision? Decision
 );
 
+/// <summary>One line of a referral's history.</summary>
+public sealed record HistoryEntry(
+    ReferralStatus Status,
+    DateTimeOffset At,
+    ProposedLevel? Proposed,
+    ProposedLevel? RaisedFrom,
+    IReadOnlyList<string> RedFlags,
+    IReadOnlyList<string> Problems,
+    ClinicianDecision? Decision,
+    string? Model,
+    string? Error
+);
+
 public sealed record StatusUpdate(ReferralStatus Status, DateTimeOffset At);
 
 public static class ReferralEndpoints
@@ -47,6 +60,7 @@ public static class ReferralEndpoints
         group.MapGet("/{id}", Get).WithName("GetReferral");
         group.MapPost("/{id}/triage", Start).WithName("StartTriage");
         group.MapPost("/{id}/decision", Decide).WithName("DecideReferral");
+        group.MapGet("/{id}/history", History).WithName("GetReferralHistory");
         group.MapGet("/{id}/events", Events).WithName("StreamReferralEvents");
     }
 
@@ -134,6 +148,40 @@ public static class ReferralEndpoints
             : TypedResults.NoContent();
     }
 
+    private static async Task<Results<Ok<List<HistoryEntry>>, NotFound>> History(
+        string id,
+        TriageDbContext db,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!await db.Referrals.AnyAsync(r => r.Id == id, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var events = await db
+            .Events.AsNoTracking()
+            .Where(e => e.ReferralId == id)
+            .OrderBy(e => e.Id)
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Ok(
+            events.ConvertAll(e => new HistoryEntry(
+                e.Status,
+                e.At,
+                e.Review?.Proposal is { } proposal
+                    ? new ProposedLevel(proposal.Outcome, proposal.Urgency)
+                    : null,
+                e.Review?.RaisedFrom,
+                [.. e.Review?.RedFlags.Select(f => f.Rule) ?? []],
+                e.Review?.Problems ?? [],
+                e.Decision,
+                e.Model,
+                e.Error
+            ))
+        );
+    }
+
     private static async Task<Results<ServerSentEventsResult<StatusUpdate>, NotFound>> Events(
         string id,
         TriageDbContext db,
@@ -160,6 +208,12 @@ public static class ReferralEndpoints
                 .Events.AsNoTracking()
                 .Where(e => e.ReferralId == id && e.Id > last)
                 .OrderBy(e => e.Id)
+                .Select(e => new
+                {
+                    e.Id,
+                    e.Status,
+                    e.At,
+                })
                 .ToListAsync(cancellationToken);
             foreach (var item in events)
             {

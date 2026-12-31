@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Triage.Core.Domain;
@@ -64,6 +65,19 @@ public class TriageWorkflowTests
     }
 
     [Fact]
+    public async Task A_decision_that_was_not_saved_can_be_made_again()
+    {
+        var workflow = WorkflowAnswering(Proposal);
+        await workflow.StartAsync(Request(Letter), "s1", Token);
+        var decision = ClinicianDecision.Approve(Proposal, "clinician", DateTimeOffset.UnixEpoch);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(decision, await workflow.DecideAsync("s1", decision, timeout.Token));
+        Assert.Equal(decision, await workflow.DecideAsync("s1", decision, timeout.Token));
+    }
+
+    [Fact]
     public async Task An_invented_quote_goes_to_manual_review()
     {
         var invented = Proposal with { Citations = [new("letter", "pain for three weeks")] };
@@ -108,6 +122,30 @@ public class TriageWorkflowTests
         Assert.NotNull(review.Proposal);
         Assert.Equal(3, model.Requests.Count);
         Assert.Contains("could not be read", model.Requests[2][^1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Every_rejected_answer_is_counted()
+    {
+        // Other tests run at the same time and count too, so only this test's flow is listened to.
+        var mine = new AsyncLocal<bool> { Value = true };
+        var rejected = 0L;
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, l) =>
+        {
+            if (instrument == TriageMetrics.RejectedAnswers)
+            {
+                l.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>(
+            (_, value, _, _) => rejected += mine.Value ? value : 0
+        );
+        listener.Start();
+
+        await Workflow(() => "not json").StartAsync(Request(Letter), "s1", Token);
+
+        Assert.Equal(2, rejected);
     }
 
     [Fact]

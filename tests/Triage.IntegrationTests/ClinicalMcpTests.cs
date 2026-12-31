@@ -33,7 +33,7 @@ public sealed class ClinicalMcpTests : IDisposable
         var tools = await client.ListToolsAsync(cancellationToken: Token);
 
         Assert.Equal(
-            ["get_medications", "get_patient_summary", "get_recent_results", "search_guidelines"],
+            ["get_patient_record", "search_guidelines"],
             tools.Select(t => t.Name).Order()
         );
         Assert.All(tools, tool =>
@@ -55,12 +55,12 @@ public sealed class ClinicalMcpTests : IDisposable
 
         Assert.Contains(
             "Apixaban",
-            await CallAsync(first, "get_medications"),
+            await CallAsync(first, "get_patient_record"),
             StringComparison.Ordinal
         );
         Assert.Contains(
             "Tamoxifen",
-            await CallAsync(second, "get_medications"),
+            await CallAsync(second, "get_patient_record"),
             StringComparison.Ordinal
         );
     }
@@ -72,7 +72,7 @@ public sealed class ClinicalMcpTests : IDisposable
         var arguments = new Dictionary<string, object?> { ["patientId"] = "DEMO-007" };
 
         var result = await client.CallToolAsync(
-            "get_medications",
+            "get_patient_record",
             arguments,
             cancellationToken: Token
         );

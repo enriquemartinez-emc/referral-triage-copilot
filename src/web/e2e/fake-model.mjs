@@ -11,7 +11,7 @@ const lookups = {
   role: 'assistant',
   content: null,
   tool_calls: [
-    toolCall('call_1', 'get_patient_summary', {}),
+    toolCall('call_1', 'get_patient_record', {}),
     toolCall('call_2', 'search_guidelines', { query: 'chest pain at rest' }),
   ],
 };
@@ -23,7 +23,7 @@ const proposal = {
   rationale: 'Scripted answer for the end-to-end test.',
   missingInformation: [],
   citations: [
-    { sourceId: 'patient_summary', quote: 'Year of birth:' },
+    { sourceId: 'patient_record', quote: 'Year of birth:' },
     { sourceId: 'letter', quote: 'the longest episode lasted 25 minutes' },
   ],
 };

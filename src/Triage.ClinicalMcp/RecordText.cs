@@ -9,6 +9,9 @@ namespace Triage.ClinicalMcp;
 /// </summary>
 public static class RecordText
 {
+    public static string Record(Patient patient) =>
+        $"{Summary(patient)}\n\nMedicines:\n{Medications(patient)}\n\nTest results:\n{Results(patient)}";
+
     public static string Summary(Patient patient) =>
         string.Create(
             CultureInfo.InvariantCulture,

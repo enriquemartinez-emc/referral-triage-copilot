@@ -68,7 +68,7 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(2, investigation.Lookups.Count);
         Assert.All(investigation.Lookups, l => Assert.True(l.Succeeded));
         Assert.Equal(3, investigation.Sources.Count);
-        Assert.Equal(["letter", "patient_summary"], referral.Citations.Select(c => c.SourceId));
+        Assert.Equal(["letter", "patient_record"], referral.Citations.Select(c => c.SourceId));
     }
 
     [Fact]

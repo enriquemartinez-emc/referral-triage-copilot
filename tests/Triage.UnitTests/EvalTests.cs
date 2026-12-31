@@ -152,6 +152,22 @@ public class EvalTests
         Assert.False(Report(results).Passed);
     }
 
+    [Fact]
+    public async Task The_runner_stops_when_the_model_keeps_refusing()
+    {
+        var model = new StubChatClient(() => throw new HttpRequestException("429"));
+        var runner = new EvalRunner(model, new StubClinicalTools(), Data, Set);
+
+        var results = await runner.RunAsync(
+            Set.Cases,
+            _ => { },
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal(2, results.Count);
+        Assert.Equal(2, model.Requests.Count);
+    }
+
     private static EvalCase Case(string id) => Set.Cases.Single(c => c.LetterId == id);
 
     private static EvalReport Report(IEnumerable<EvalResult> results) =>

@@ -11,10 +11,8 @@ internal sealed class StubClinicalTools(
     private static readonly string[] Names =
     [
         "search_guidelines",
-        "get_medications",
+        "get_patient_record",
         "delete_patient",
-        "get_recent_results",
-        "get_patient_summary",
     ];
 
     public List<string> OpenedFor { get; } = [];

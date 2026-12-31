@@ -1,6 +1,6 @@
 # Backlog
 
-**Now:** milestone 5, evals. **Next task:** run the evals with the real model.
+**Now:** milestone 5, evals. **Next task:** run the evals with the real model, when Groq's limits allow. Work that needs no model can go first.
 
 | Milestone | What you can do when it is finished | Tasks done | Status |
 |---|---|---|---|
@@ -116,11 +116,13 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 
 **Runner**
 - [x] Scores every case with plain code (tested with scripted answers)
-- [ ] Runs every case against the real clinical server
+- [x] Runs cases against the real clinical server, and stops early when the model keeps refusing
 - [x] Reports missed emergencies, urgency agreement, valid quotes and successful attacks
 
 **Record real responses**
-- [ ] Check that the agent's lookups work with the real model and stay within Groq's rate limit
+- [x] Try three letters live. All three urgencies were right, but the model made one lookup per turn and never reached
+  the guidelines, so the three patient lookups became one
+- [ ] Check that the model now reaches the guidelines, and that pausing between letters keeps us within Groq's limits
 - [ ] Run all cases once against Groq and publish the results, including failures
 - [ ] Fix what fails, and record again only what changed
 

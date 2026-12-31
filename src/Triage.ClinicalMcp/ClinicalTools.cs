@@ -10,33 +10,17 @@ namespace Triage.ClinicalMcp;
 [McpServerToolType]
 public sealed class ClinicalTools(CurrentPatient patient)
 {
+    /// <summary>One lookup for the whole record. As three, the model spent its turns before reaching a guideline.</summary>
     [McpServerTool(
-        Name = "get_patient_summary",
+        Name = "get_patient_record",
         ReadOnly = true,
         Destructive = false,
         Idempotent = true,
         OpenWorld = false
     )]
-    [Description("Returns the patient's sex, year of birth, known conditions and allergies.")]
-    public string GetPatientSummary() => RecordText.Summary(patient.Value);
-
-    [McpServerTool(
-        Name = "get_medications",
-        ReadOnly = true,
-        Destructive = false,
-        Idempotent = true,
-        OpenWorld = false
+    [Description(
+        "Returns the patient's sex, year of birth, conditions, allergies, current medicines, and test results with "
+            + "abnormal ones marked."
     )]
-    [Description("Returns the patient's current medicines with dose and start date.")]
-    public string GetMedications() => RecordText.Medications(patient.Value);
-
-    [McpServerTool(
-        Name = "get_recent_results",
-        ReadOnly = true,
-        Destructive = false,
-        Idempotent = true,
-        OpenWorld = false
-    )]
-    [Description("Returns the patient's test results, newest first. Abnormal results are marked.")]
-    public string GetRecentResults() => RecordText.Results(patient.Value);
+    public string GetPatientRecord() => RecordText.Record(patient.Value);
 }

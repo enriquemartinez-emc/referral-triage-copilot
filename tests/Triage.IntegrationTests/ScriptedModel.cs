@@ -26,7 +26,7 @@ internal sealed class ScriptedModel(string? quote) : IChatClient
                 ? [new TextContent("Done")]
                 :
                 [
-                    new FunctionCallContent("1", "get_patient_summary"),
+                    new FunctionCallContent("1", "get_patient_record"),
                     new FunctionCallContent(
                         "2",
                         "search_guidelines",
@@ -42,7 +42,7 @@ internal sealed class ScriptedModel(string? quote) : IChatClient
             "Cardiology",
             "Scripted.",
             [],
-            [new Citation("letter", quote), new Citation("patient_summary", "Year of birth:")]
+            [new Citation("letter", quote), new Citation("patient_record", "Year of birth:")]
         );
         var json = JsonSerializer.Serialize(proposal, JsonSerializerOptions.Web);
         return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, json)));

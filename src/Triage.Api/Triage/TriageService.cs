@@ -58,15 +58,23 @@ public sealed class TriageService(
         referral.SessionId = Guid.NewGuid().ToString("N");
         try
         {
+            var letter = new ReferralLetter(
+                referral.Id,
+                referral.PatientId,
+                referral.Subject,
+                referral.From,
+                referral.ReceivedAt,
+                referral.LetterText
+            );
+
+            // Saved first, so an emergency stands out even if the model is slow or down.
+            var flags = await workflow.FindRedFlagsAsync(letter, cancellationToken);
+            referral.Review =
+                flags.Count > 0 ? new TriageReview(null, []).WithRedFlags(flags) : null;
+            await db.SaveChangesAsync(cancellationToken);
+
             referral.Review = await workflow.StartAsync(
-                new ReferralLetter(
-                    referral.Id,
-                    referral.PatientId,
-                    referral.Subject,
-                    referral.From,
-                    referral.ReceivedAt,
-                    referral.LetterText
-                ),
+                letter,
                 referral.SessionId,
                 cancellationToken
             );

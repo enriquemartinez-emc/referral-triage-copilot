@@ -37,12 +37,18 @@ export function TriagePanel({ referral, selected, onSelect }: Props) {
   }, [id, status, queryClient]);
 
   if (status === 'Processing') {
-    return <p role="status">The AI is reading the letter and looking things up…</p>;
+    return (
+      <div className="space-y-3">
+        {review && <RedFlags {...review} />}
+        <p role="status">The AI is reading the letter and looking things up…</p>
+      </div>
+    );
   }
 
   if (status === 'New' || status === 'Failed') {
     return (
       <div className="space-y-3">
+        {review && <RedFlags {...review} />}
         <p className="text-muted-foreground">
           {status === 'New'
             ? 'The AI reads the letter, looks up the record and guidelines, and proposes an urgency. You make the decision.'

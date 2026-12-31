@@ -4,6 +4,7 @@ using Microsoft.Agents.AI.Workflows;
 using Microsoft.Agents.AI.Workflows.Checkpointing;
 using Microsoft.Extensions.AI;
 using Triage.Core.Domain;
+using Triage.Core.Safety;
 
 namespace Triage.Core.Workflow;
 
@@ -21,10 +22,25 @@ public sealed class TriageWorkflow(
     private static readonly RequestPort<TriageReview, ClinicianDecision> ClinicianPort =
         RequestPort.Create<TriageReview, ClinicianDecision>("clinician");
 
+    private readonly InvestigationLimits _limits = limits ?? InvestigationLimits.Default;
+
+    private readonly RedFlagCheck _redFlags = new(
+        clinicalTools,
+        limits ?? InvestigationLimits.Default
+    );
+
     private readonly CheckpointManager _checkpoints = CheckpointManager.CreateJson(
         checkpoints,
         JsonSerializerOptions.Web
     );
+
+    /// <summary>
+    /// Finds red flags without the model, so an emergency is visible while the model works or when it is down.
+    /// </summary>
+    public Task<IReadOnlyList<RedFlag>> FindRedFlagsAsync(
+        ReferralLetter letter,
+        CancellationToken cancellationToken
+    ) => _redFlags.FindAsync(letter, null, cancellationToken);
 
     /// <summary>Runs until the clinician is needed.</summary>
     public async Task<TriageReview> StartAsync(
@@ -97,10 +113,9 @@ public sealed class TriageWorkflow(
 
     private Microsoft.Agents.AI.Workflows.Workflow Build()
     {
-        var effectiveLimits = limits ?? InvestigationLimits.Default;
-        var investigate = new InvestigateExecutor(chatClient, clinicalTools, effectiveLimits);
+        var investigate = new InvestigateExecutor(chatClient, clinicalTools, _limits);
         var propose = new ProposeExecutor(chatClient);
-        var check = new CheckExecutor(clinicalTools, effectiveLimits);
+        var check = new CheckExecutor(_redFlags);
         var finish = new FinishExecutor();
 
         return new WorkflowBuilder(investigate)

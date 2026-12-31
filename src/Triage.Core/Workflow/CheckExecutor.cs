@@ -8,7 +8,7 @@ namespace Triage.Core.Workflow;
 /// Applies the red-flag rules after the model has answered. The rules do not depend on the model: they run on
 /// every letter, and read the medicine list themselves when the model did not.
 /// </summary>
-internal sealed class CheckExecutor(IClinicalToolsProvider provider, InvestigationLimits limits)
+internal sealed class CheckExecutor(RedFlagCheck redFlags)
     : Executor<ProposedLetter, TriageReview>("check")
 {
     public override async ValueTask<TriageReview> HandleAsync(
@@ -25,11 +25,25 @@ internal sealed class CheckExecutor(IClinicalToolsProvider provider, Investigati
 
         var medicines = review
             .Investigation.Sources.FirstOrDefault(s => s.Id == InvestigateExecutor.MedicinesSource)
-            ?.Text
-            ?? await ReadMedicinesAsync(letter.PatientId, cancellationToken);
+            ?.Text;
 
-        return review.WithRedFlags(RedFlagRules.Find(letter.Text, medicines));
+        return review.WithRedFlags(await redFlags.FindAsync(letter, medicines, cancellationToken));
     }
+}
+
+/// <summary>Runs the red-flag rules on a letter, with the medicine list from the patient record.</summary>
+internal sealed class RedFlagCheck(IClinicalToolsProvider provider, InvestigationLimits limits)
+{
+    /// <param name="medicines">The medicine list, or null to read it now.</param>
+    public async Task<IReadOnlyList<RedFlag>> FindAsync(
+        ReferralLetter letter,
+        string? medicines,
+        CancellationToken cancellationToken
+    ) =>
+        RedFlagRules.Find(
+            letter.Text,
+            medicines ?? await ReadMedicinesAsync(letter.PatientId, cancellationToken)
+        );
 
     private async Task<string?> ReadMedicinesAsync(
         string patientId,

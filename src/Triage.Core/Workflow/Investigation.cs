@@ -1,4 +1,5 @@
 using Triage.Core.Domain;
+using Triage.Core.Safety;
 
 namespace Triage.Core.Workflow;
 
@@ -33,8 +34,14 @@ public sealed record InvestigationLimits(int Turns, int Lookups, TimeSpan PerLoo
         new(3, 6, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(3));
 }
 
+/// <summary>A letter to triage, and whose it is. The identity is only used to mask it.</summary>
+public sealed record TriageRequest(ReferralLetter Letter, PatientIdentity Patient)
+{
+    internal IdentifierMask CreateMask() => new(Patient, Letter.From);
+}
+
 /// <summary>The letter together with everything found for it.</summary>
-internal sealed record InvestigatedLetter(ReferralLetter Letter, Investigation Investigation);
+internal sealed record InvestigatedLetter(TriageRequest Request, Investigation Investigation);
 
 /// <summary>The letter together with the checked answer of the model.</summary>
 internal sealed record ProposedLetter(ReferralLetter Letter, TriageReview Review);

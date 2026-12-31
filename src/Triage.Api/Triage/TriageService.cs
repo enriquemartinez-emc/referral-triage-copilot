@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Triage.Api.Persistence;
+using Triage.Core.Data;
 using Triage.Core.Domain;
+using Triage.Core.Safety;
 using Triage.Core.Workflow;
 
 namespace Triage.Api.Triage;
@@ -17,6 +19,7 @@ public sealed class TriageService(
     TriageDbContext db,
     TriageWorkflow workflow,
     TriageQueue queue,
+    SyntheticData data,
     TimeProvider clock,
     ILogger<TriageService> logger
 )
@@ -67,6 +70,8 @@ public sealed class TriageService(
                 referral.LetterText
             );
 
+            var patient = data.Patients[referral.PatientId];
+
             // Saved first, so an emergency stands out even if the model is slow or down.
             var flags = await workflow.FindRedFlagsAsync(letter, cancellationToken);
             referral.Review =
@@ -74,7 +79,10 @@ public sealed class TriageService(
             await db.SaveChangesAsync(cancellationToken);
 
             referral.Review = await workflow.StartAsync(
-                letter,
+                new TriageRequest(
+                    letter,
+                    new PatientIdentity(patient.Id, patient.Name, patient.DateOfBirth)
+                ),
                 referral.SessionId,
                 cancellationToken
             );

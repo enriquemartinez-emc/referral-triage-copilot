@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Triage.Core.Ai;
 using Triage.Core.Domain;
+using Triage.Core.Safety;
 using Triage.Core.Workflow;
 
 namespace Triage.UnitTests;
@@ -36,6 +37,9 @@ public sealed class InvestigationTests : IDisposable
     private static readonly Citation LetterQuote = new("letter", "black stools since Monday");
 
     private readonly string _directory = Directory.CreateTempSubdirectory("recordings").FullName;
+
+    private static TriageRequest Request(ReferralLetter letter) =>
+        new(letter, new PatientIdentity("P-1", "Ada Moss", new DateOnly(1950, 2, 1)));
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -257,6 +261,43 @@ public sealed class InvestigationTests : IDisposable
     }
 
     [Fact]
+    public async Task The_model_never_sees_the_patients_name_but_the_clinician_does()
+    {
+        var letter = Letter with
+        {
+            Text = "Ada Moss, born 01/02/1950, has black stools. Call Mrs Moss on 01632 960 123.",
+        };
+        var tools = Answering();
+        var model = Model(
+            [
+                [Search("Ada Moss black stools")],
+            ],
+            new Citation("letter", "[NAME], born [DATE OF BIRTH], has black stools")
+        );
+
+        var review = await new TriageWorkflow(model, tools, new InMemoryStore()).StartAsync(
+            Request(letter),
+            "s1",
+            Token
+        );
+
+        // Everything sent to the model, except its own earlier words.
+        var sent = JsonSerializer.Serialize(
+            model.Requests.SelectMany(r => r).Where(m => m.Role != ChatRole.Assistant),
+            AIJsonUtilities.DefaultOptions
+        );
+        Assert.Contains("black stools", sent, StringComparison.Ordinal);
+        Assert.All(["Ada", "Moss", "1950", "960"], secret =>
+            Assert.DoesNotContain(secret, sent, StringComparison.Ordinal)
+        );
+        Assert.Equal("[NAME] black stools", review.Investigation.Lookups[0].Query);
+        Assert.Equal(
+            "Ada Moss, born 01/02/1950, has black stools",
+            Assert.Single(review.Proposal!.Citations).Quote
+        );
+    }
+
+    [Fact]
     public async Task A_recorded_investigation_can_be_replayed_from_start_to_finish()
     {
         var model = Model(
@@ -296,7 +337,7 @@ public sealed class InvestigationTests : IDisposable
         InvestigationLimits? limits = null
     ) =>
         new TriageWorkflow(model, tools, new InMemoryStore(), limits).StartAsync(
-            Letter,
+            Request(Letter),
             "s1",
             Token
         );

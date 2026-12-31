@@ -8,10 +8,15 @@ using Triage.Core.Domain;
 namespace Triage.Core.Workflow;
 
 /// <summary>
-/// Letter, proposal, then a pause until a clinician decides. The pause is a saved checkpoint, so it can last
+/// Letter, lookups, proposal, then a pause until a clinician decides. The pause is a saved checkpoint, so it can last
 /// days and survive restarts. There is no path to a result that skips the clinician.
 /// </summary>
-public sealed class TriageWorkflow(IChatClient chatClient, JsonCheckpointStore checkpoints)
+public sealed class TriageWorkflow(
+    IChatClient chatClient,
+    IClinicalToolsProvider clinicalTools,
+    JsonCheckpointStore checkpoints,
+    InvestigationLimits? limits = null
+)
 {
     private static readonly RequestPort<TriageReview, ClinicianDecision> ClinicianPort =
         RequestPort.Create<TriageReview, ClinicianDecision>("clinician");
@@ -92,10 +97,16 @@ public sealed class TriageWorkflow(IChatClient chatClient, JsonCheckpointStore c
 
     private Microsoft.Agents.AI.Workflows.Workflow Build()
     {
+        var investigate = new InvestigateExecutor(
+            chatClient,
+            clinicalTools,
+            limits ?? InvestigationLimits.Default
+        );
         var propose = new ProposeExecutor(chatClient);
         var finish = new FinishExecutor();
 
-        return new WorkflowBuilder(propose)
+        return new WorkflowBuilder(investigate)
+            .AddEdge(investigate, propose)
             .AddEdge(propose, ClinicianPort)
             .AddEdge(ClinicianPort, finish)
             .WithOutputFrom(finish)

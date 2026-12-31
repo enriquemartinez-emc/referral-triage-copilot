@@ -37,10 +37,18 @@ const awaiting = {
       missingInformation: [],
     },
     problems: [],
+    investigation: {
+      lookups: [
+        { title: 'Medicines', query: null, succeeded: true, sourceIds: ['medications'] },
+        { title: 'Test results', query: null, succeeded: false, sourceIds: [] },
+      ],
+      sources: [{ id: 'medications', title: 'Medicines', text: 'Aspirin <b>75 mg</b>, daily' }],
+      limitReached: false,
+    },
   },
   citations: [
-    { quote: 'chest pain at rest', start: 8, length: 18, boxes: [] },
-    { quote: 'Pulse 94', start: 28, length: 8, boxes: [] },
+    { sourceId: 'letter', quote: 'chest pain at rest', start: 8, length: 18, boxes: [] },
+    { sourceId: 'letter', quote: 'Pulse 94', start: 28, length: 8, boxes: [] },
   ],
 };
 
@@ -106,9 +114,30 @@ test('approving sends no urgency, so the server uses the stored proposal', async
 });
 
 test('without a valid proposal the clinician can only decide themselves', async () => {
-  const review = { proposal: null, problems: ['The answer could not be read.'] };
+  const review = {
+    ...awaiting.review,
+    proposal: null,
+    problems: ['The answer could not be read.'],
+  };
   renderAt('/referrals/R-001', Response.json({ ...awaiting, review, citations: [] }));
   expect(await screen.findByText('The answer could not be read.')).toBeInTheDocument();
   expect(screen.getByLabelText('Reason')).toBeRequired();
   expect(screen.queryByRole('button', { name: /approve/i })).toBeNull();
+});
+
+test('a quote from the record opens its source as plain text and clears the letter highlight', async () => {
+  const quote = { sourceId: 'medications', quote: 'Aspirin <b>75 mg</b>', start: 0, length: 20 };
+  const citations = [...awaiting.citations, { ...quote, boxes: [] }];
+  renderAt('/referrals/R-001', Response.json({ ...awaiting, citations }));
+  fireEvent.click(await screen.findByRole('button', { name: /medicines.*aspirin/i }));
+  const marks = document.querySelectorAll('mark');
+  expect(marks).toHaveLength(1);
+  expect(marks[0]).toHaveTextContent('Aspirin <b>75 mg</b>');
+});
+
+test('the lookups are listed, and failed ones are marked', async () => {
+  renderAt('/referrals/R-001', Response.json(awaiting));
+  const list = await screen.findByRole('region', { name: /what the ai looked up/i });
+  expect(list).toHaveTextContent('Medicines');
+  expect(list).toHaveTextContent('Test results (failed)');
 });

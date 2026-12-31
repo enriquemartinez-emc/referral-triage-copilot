@@ -73,12 +73,14 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 - [x] A test checks that each letter's expected guideline is found
 - [x] A missing model file stops the server with a message that says how to get it
 
-**[#20](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/20) Investigation step**
-- [ ] The agent chooses its lookups, limited in number and time
-- [ ] The proposal can quote the letter, the record and the guidelines, and every quote is checked
-- [ ] The screen shows which source each quote comes from
-- [ ] The screen lists the lookups the agent made
-- [ ] Tested with scripted answers, then one letter tried live
+**[#20](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/20) Investigation step** (built, waiting for integration tests and one live letter)
+- [x] The agent chooses its lookups, limited in number and time
+- [x] The proposal can quote the letter, the record and the guidelines, and every quote is checked
+- [x] The screen shows which source each quote comes from
+- [x] The screen lists the lookups the agent made, including failed ones
+- [ ] Lookups reach the real clinical MCP server (integration test)
+- [x] Tested with scripted answers
+- [ ] One letter tried live
 - [ ] R-001 is recorded again, because the prompt changes
 
 **[#21](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/21) Local model option**

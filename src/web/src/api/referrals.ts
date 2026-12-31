@@ -34,11 +34,36 @@ export interface Box {
   height: number;
 }
 
+/** The source ID of quotes from the letter itself. */
+export const letterSource = 'letter';
+
 export interface Citation {
+  sourceId: string;
   quote: string;
   start: number;
   length: number;
   boxes: Box[];
+}
+
+/** Part of the patient record or a guideline, as given to the model. */
+export interface Source {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export interface Lookup {
+  title: string;
+  query: string | null;
+  succeeded: boolean;
+  sourceIds: string[];
+}
+
+export interface Review {
+  /** Null when the model's answer failed the checks. */
+  proposal: Proposal | null;
+  problems: string[];
+  investigation: { lookups: Lookup[]; sources: Source[]; limitReached: boolean };
 }
 
 export interface Decision {
@@ -54,8 +79,7 @@ export interface ReferralDetail {
   summary: ReferralSummary;
   letterText: string;
   hasPdf: boolean;
-  /** `proposal` is null when the model's answer failed the checks. */
-  review: { proposal: Proposal | null; problems: string[] } | null;
+  review: Review | null;
   citations: Citation[];
   decision: Decision | null;
 }

@@ -26,7 +26,7 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
 
     public ValueTask InitializeAsync()
     {
-        _app = new TriageApp(_database, new ScriptedModel("have an ECG machine"));
+        _app = new TriageApp(postgres, _database, new ScriptedModel("have an ECG machine"));
         _client = _app.CreateClient();
         return ValueTask.CompletedTask;
     }
@@ -41,7 +41,7 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("AwaitingDecision", stream, StringComparison.Ordinal);
         await _app.DisposeAsync();
 
-        await using var restarted = new TriageApp(_database, new ScriptedModel(null));
+        await using var restarted = new TriageApp(postgres, _database, new ScriptedModel(null));
         var client = restarted.CreateClient();
         Assert.Equal(ReferralStatus.AwaitingDecision, (await GetAsync(client)).Summary.Status);
 
@@ -56,6 +56,20 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
         var decided = await GetAsync(client);
         Assert.Equal(ReferralStatus.Decided, decided.Summary.Status);
         Assert.Equal(Urgency.Emergency, decided.Decision?.Urgency);
+    }
+
+    [Fact]
+    public async Task Lookups_reach_the_clinical_server_and_quotes_from_them_are_located()
+    {
+        await StartAndWaitAsync();
+
+        var referral = await GetAsync(_client);
+
+        var investigation = referral.Review!.Investigation;
+        Assert.Equal(2, investigation.Lookups.Count);
+        Assert.All(investigation.Lookups, l => Assert.True(l.Succeeded));
+        Assert.Equal(3, investigation.Sources.Count);
+        Assert.Equal(["letter", "patient_summary"], referral.Citations.Select(c => c.SourceId));
     }
 
     [Fact]
@@ -96,7 +110,11 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task A_model_failure_can_be_retried()
     {
-        await using var broken = new TriageApp(postgres.NewDatabase(), new ScriptedModel(null));
+        await using var broken = new TriageApp(
+            postgres,
+            postgres.NewDatabase(),
+            new ScriptedModel(null)
+        );
         var client = broken.CreateClient();
 
         for (var attempt = 0; attempt < 2; attempt++)
@@ -148,13 +166,32 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
                 throw new HttpRequestException("The model is down.");
             }
 
+            if (options?.Tools is not null)
+            {
+                // One turn of lookups, then done.
+                AIContent[] contents = messages.Any(m => m.Role == ChatRole.Tool)
+                    ? [new TextContent("Done")]
+                    :
+                    [
+                        new FunctionCallContent("1", "get_patient_summary"),
+                        new FunctionCallContent(
+                            "2",
+                            "search_guidelines",
+                            new Dictionary<string, object?> { ["query"] = "chest pain" }
+                        ),
+                    ];
+                return Task.FromResult(
+                    new ChatResponse(new ChatMessage(ChatRole.Assistant, contents))
+                );
+            }
+
             var proposal = new TriageProposal(
                 ProposalOutcome.Triage,
                 Urgency.Emergency,
                 "Cardiology",
                 "Scripted.",
                 [],
-                [new Citation("letter", quote)]
+                [new Citation("letter", quote), new Citation("patient_summary", "Year of birth:")]
             );
             var json = JsonSerializer.Serialize(proposal, JsonSerializerOptions.Web);
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, json)));

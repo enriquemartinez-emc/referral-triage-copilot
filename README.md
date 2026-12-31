@@ -8,7 +8,8 @@ A demo of a safe agentic workflow for healthcare, built with C#/.NET 10, React a
 
 ## Status
 Milestone 2 of 6 is built. You can add a letter, get a proposal, see each quote in the letter, and approve or override.
-The model sees **only the letter** so far, not the patient record or the guidelines. Only letter R-001 has a recorded
+The agent first looks things up in
+the patient record and guidelines, within fixed limits, and the screen lists every lookup. Only letter R-001 has a recorded
 response, so other letters need a key. See the [backlog](docs/backlog.md).
 
 To try it without a key, open "Chest pain on exertion, now at rest", or upload `data/samples/R-001.pdf`.
@@ -69,7 +70,7 @@ the MCP server, so search text never leaves the machine.
 | Path | Contents |
 |---|---|
 | `src/Triage.Api` | HTTP API; also serves the built frontend |
-| `src/Triage.ClinicalMcp` | Read-only MCP server for patient records and guideline search. The agent does not use it yet |
+| `src/Triage.ClinicalMcp` | Read-only MCP server for patient records and guideline search, used by the agent |
 | `src/Triage.Core` | Domain types and synthetic data loading |
 | `src/Triage.ServiceDefaults` | Telemetry, health checks, HTTP resilience |
 | `src/Triage.AppHost` | Starts everything for development |

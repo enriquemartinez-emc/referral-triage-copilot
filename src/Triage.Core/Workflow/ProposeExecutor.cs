@@ -7,11 +7,9 @@ namespace Triage.Core.Workflow;
 
 /// <summary>Asks the model for a proposal and checks it. An invalid answer becomes a manual review.</summary>
 internal sealed class ProposeExecutor(IChatClient chatClient)
-    : Executor<ReferralLetter, TriageReview>("propose")
+    : Executor<InvestigatedLetter, TriageReview>("propose")
 {
-    private const string LetterSource = "letter";
-
-    private static readonly string Prompt = ReadPrompt("propose.v1");
+    private static readonly string Prompt = PromptFile.Read("propose.v2");
 
     private static readonly ChatOptions RequestOptions = new()
     {
@@ -24,12 +22,13 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
     };
 
     public override async ValueTask<TriageReview> HandleAsync(
-        ReferralLetter message,
+        InvestigatedLetter message,
         IWorkflowContext context,
         CancellationToken cancellationToken = default
     )
     {
-        if (string.IsNullOrWhiteSpace(message.Text))
+        var (letter, investigation) = message;
+        if (string.IsNullOrWhiteSpace(letter.Text))
         {
             return new TriageReview(
                 null,
@@ -40,7 +39,7 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
         var response = await chatClient.GetResponseAsync(
             [
                 new ChatMessage(ChatRole.System, Prompt),
-                new ChatMessage(ChatRole.User, $"<letter>\n{message.Text}\n</letter>"),
+                new ChatMessage(ChatRole.User, Describe(letter, investigation)),
             ],
             RequestOptions.Clone(),
             cancellationToken
@@ -48,15 +47,34 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
 
         if (Parse(response.Text) is not { } proposal)
         {
-            return new TriageReview(null, ["The model's answer could not be read."]);
+            return Review(null, ["The model's answer could not be read."]);
         }
 
-        var problems = ProposalValidator.Validate(
-            proposal,
-            new Dictionary<string, string> { [LetterSource] = message.Text }
+        // Exactly the texts the model was given, so a quote cannot come from anywhere else.
+        var sources = investigation.Sources.ToDictionary(s => s.Id, s => s.Text);
+        sources[Citation.LetterSource] = letter.Text;
+        var problems = ProposalValidator.Validate(proposal, sources);
+
+        return Review(problems.Count == 0 ? proposal : null, problems);
+
+        TriageReview Review(TriageProposal? accepted, IReadOnlyList<string> found) =>
+            new(accepted, found) { Investigation = investigation };
+    }
+
+    private static string Describe(ReferralLetter letter, Investigation investigation)
+    {
+        var parts = new List<string> { $"<letter>\n{letter.Text}\n</letter>" };
+        parts.AddRange(
+            investigation.Sources.Select(s => $"<source id=\"{s.Id}\">\n{s.Text}\n</source>")
         );
 
-        return new TriageReview(problems.Count == 0 ? proposal : null, problems);
+        var failed = investigation.Lookups.Where(l => !l.Succeeded).Select(l => l.Title).Distinct();
+        if (string.Join(", ", failed) is { Length: > 0 } titles)
+        {
+            parts.Add($"Failed lookups: {titles}");
+        }
+
+        return string.Join("\n\n", parts);
     }
 
     private static TriageProposal? Parse(string text)
@@ -76,12 +94,4 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
     };
-
-    private static string ReadPrompt(string name)
-    {
-        using var stream = typeof(ProposeExecutor).Assembly.GetManifestResourceStream(name)
-            ?? throw new InvalidOperationException($"Prompt {name} is missing.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd().ReplaceLineEndings("\n");
-    }
 }

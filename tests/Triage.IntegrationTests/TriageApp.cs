@@ -6,21 +6,42 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
+using Triage.Api.Triage;
+using Triage.ClinicalMcp;
 
 [assembly: AssemblyFixture(typeof(Triage.IntegrationTests.PostgresServer))]
 
 namespace Triage.IntegrationTests;
 
-/// <summary>One Postgres container for the whole test run.</summary>
+/// <summary>One Postgres container and one clinical MCP server for the whole test run.</summary>
 public sealed class PostgresServer : IAsyncLifetime
 {
+    private WebApplicationFactory<ClinicalTools>? _clinicalMcp;
+
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(
         "pgvector/pgvector:pg17"
     ).Build();
 
-    public async ValueTask InitializeAsync() => await _container.StartAsync();
+    public async ValueTask InitializeAsync()
+    {
+        await _container.StartAsync();
+        _clinicalMcp = new WebApplicationFactory<ClinicalTools>().WithWebHostBuilder(builder =>
+            builder.UseSetting("ConnectionStrings:triage", ExistingDatabase)
+        );
+    }
 
-    public ValueTask DisposeAsync() => _container.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        if (_clinicalMcp is not null)
+        {
+            await _clinicalMcp.DisposeAsync();
+        }
+
+        await _container.DisposeAsync();
+    }
+
+    /// <summary>Connects to the real clinical MCP server, running in memory.</summary>
+    public HttpMessageHandler ClinicalMcpHandler() => _clinicalMcp!.Server.CreateHandler();
 
     /// <summary>A database that already exists.</summary>
     public string ExistingDatabase => _container.GetConnectionString();
@@ -34,8 +55,11 @@ public sealed class PostgresServer : IAsyncLifetime
 }
 
 /// <summary>The API running in memory against its own database. Create two on one database to test a restart.</summary>
-public sealed class TriageApp(string connectionString, IChatClient? model = null)
-    : WebApplicationFactory<Triage.Api.Triage.TriageService>
+public sealed class TriageApp(
+    PostgresServer servers,
+    string connectionString,
+    IChatClient? model = null
+) : WebApplicationFactory<TriageService>
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -47,9 +71,15 @@ public sealed class TriageApp(string connectionString, IChatClient? model = null
         builder.UseSetting("ConnectionStrings:triage", connectionString);
         // Tests must never call a real model, whatever is configured on this machine.
         builder.UseSetting("Ai:Provider", "Replay");
-        if (model is not null)
+        builder.ConfigureTestServices(services =>
         {
-            builder.ConfigureTestServices(services => services.AddSingleton(model));
-        }
+            services
+                .AddHttpClient(McpClinicalToolsProvider.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(servers.ClinicalMcpHandler);
+            if (model is not null)
+            {
+                services.AddSingleton(model);
+            }
+        });
     }
 }

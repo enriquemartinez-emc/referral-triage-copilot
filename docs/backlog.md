@@ -21,7 +21,7 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 | Look things up | Patient record and guidelines, chosen by the agent | Same |
 | Propose | From the letter and what was looked up | Same |
 | Check | Format is valid, every quote exists in its source, and red-flag rules can only raise urgency | Same |
-| Decide | Clinician approves or overrides | Also keeps a full audit log (M4) |
+| Decide | Clinician approves or overrides, and every step is kept in a history | Same |
 
 ## M1 Skeleton
 - [x] Solution, Aspire AppHost and ServiceDefaults
@@ -100,9 +100,9 @@ The real model is tried in M5, when all letters are recorded. Until then, replay
 - [x] Red flags show even when the model is slow or down
 - [x] An invalid model answer is retried once before manual review
 
-**[#29](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/29) Audit log**
-- [ ] Proposal, rule changes, decision and reason are kept and cannot be edited through the app
-- [ ] The clinician can see a referral's history
+**[#29](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/29) Audit log** (built, integration tests not run yet)
+- [ ] Proposal, rule changes, decision and reason are kept, and the database refuses to change them
+- [x] The clinician can see a referral's history
 - [ ] Metrics for overrides, raised urgency and failed checks
 
 **[#30](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/30) Safety and privacy notes**

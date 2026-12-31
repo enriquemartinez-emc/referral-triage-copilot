@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Npgsql;
 using Triage.Api;
 using Triage.Api.Persistence;
 using Triage.Api.Triage;
@@ -71,6 +72,50 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_history_keeps_every_step_and_cannot_be_changed()
+    {
+        using var metrics = new MetricLog();
+        await StartAndWaitAsync();
+        await PostAsync("decision", Approve);
+
+        var history = await _client.GetFromJsonAsync<List<HistoryEntry>>(
+            $"{Url}/history",
+            TriageApp.Json,
+            Token
+        );
+
+        Assert.Equal(
+            [ReferralStatus.Processing, ReferralStatus.AwaitingDecision, ReferralStatus.Decided],
+            history!.Select(h => h.Status)
+        );
+        Assert.Equal(Urgency.Emergency, history![1].Proposed?.Urgency);
+        Assert.NotEmpty(history[1].RedFlags);
+        Assert.Equal(DecisionAction.Approve, history[2].Decision?.Action);
+
+        Assert.Contains("triage.proposals False", metrics.Seen);
+        Assert.Contains("triage.decisions approved", metrics.Seen);
+
+        await using var connection = new NpgsqlConnection(_database);
+        await connection.OpenAsync(Token);
+        foreach (
+            var sql in new[]
+            {
+                """UPDATE "Events" SET "Error" = 'x'""",
+                """DELETE FROM "Events" """,
+                """TRUNCATE "Events" """,
+                """DELETE FROM "Referrals" WHERE "Id" = 'R-001' """,
+            }
+        )
+        {
+            await using var command = new NpgsqlCommand(sql, connection);
+            var refused = await Assert.ThrowsAsync<PostgresException>(() =>
+                command.ExecuteNonQueryAsync(Token)
+            );
+            Assert.Contains("cannot be changed", refused.MessageText, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public async Task Work_can_only_start_once_and_be_decided_once()
     {
         await StartAndWaitAsync();
@@ -108,6 +153,7 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task A_model_failure_can_be_retried_or_decided_without_the_model()
     {
+        using var metrics = new MetricLog();
         await using var broken = new TriageApp(
             postgres,
             postgres.NewDatabase(),
@@ -127,6 +173,14 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains(referral.Review!.RedFlags, f => f.Guideline == "chest-pain");
         Assert.Equal(Urgency.Emergency, referral.Summary.Urgency);
 
+        // A retry does not erase the earlier failure.
+        var history = await client.GetFromJsonAsync<List<HistoryEntry>>(
+            $"{Url}/history",
+            TriageApp.Json,
+            Token
+        );
+        Assert.Equal(2, history!.Count(h => h.Error == nameof(HttpRequestException)));
+
         // The clinician can decide without the model, but there is nothing to approve.
         var approval = await client.PostAsJsonAsync(
             $"{Url}/decision",
@@ -144,6 +198,8 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
         var decision = await client.PostAsJsonAsync($"{Url}/decision", own, TriageApp.Json, Token);
         Assert.Equal(HttpStatusCode.NoContent, decision.StatusCode);
         Assert.Equal(ReferralStatus.Decided, (await GetAsync(client)).Summary.Status);
+        Assert.Contains("triage.failures", metrics.Seen);
+        Assert.Contains("triage.decisions without_proposal", metrics.Seen);
     }
 
     [Fact]

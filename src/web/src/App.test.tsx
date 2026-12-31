@@ -59,10 +59,12 @@ const awaiting = {
 
 const fetchMock = vi.fn<typeof fetch>();
 
-function renderAt(path: string, response: Response) {
+function renderAt(path: string, response: Response, history: object[] = []) {
   vi.stubGlobal(
     'fetch',
-    fetchMock.mockImplementation(async () => response.clone()),
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/history') ? Response.json(history) : response.clone(),
+    ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -190,4 +192,39 @@ test('when the AI is unavailable, red flags stay visible and the clinician can s
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   expect(screen.getByLabelText('Reason')).toBeRequired();
   expect(screen.queryByRole('button', { name: /approve/i })).toBeNull();
+});
+
+test('the history shows what was proposed, raised and decided, and why', async () => {
+  const at = '2026-12-28T09:00:00Z';
+  const empty = { at, proposed: null, raisedFrom: null, redFlags: [], problems: [] };
+  const rest = { decision: null, model: null, error: null };
+  renderAt('/referrals/R-001', Response.json(awaiting), [
+    { ...empty, ...rest, status: 'Failed', error: 'HttpRequestException' },
+    {
+      ...empty,
+      ...rest,
+      status: 'AwaitingDecision',
+      proposed: { outcome: 'Triage', urgency: 'Emergency' },
+      raisedFrom: { outcome: 'Triage', urgency: 'Routine' },
+      redFlags: ['Chest pain at rest'],
+    },
+    {
+      ...empty,
+      ...rest,
+      status: 'Decided',
+      decision: {
+        action: 'Override',
+        outcome: 'Triage',
+        urgency: 'Urgent',
+        reason: 'Seen by phone',
+        decidedBy: 'Demo clinician',
+        decidedAt: at,
+      },
+    },
+  ]);
+  expect(await screen.findByText('Error: HttpRequestException')).toBeInTheDocument();
+  expect(screen.getByText('Proposal ready: Emergency')).toBeInTheDocument();
+  expect(screen.getByText(/raised by a safety rule.*routine/i)).toBeInTheDocument();
+  expect(screen.getByText('Demo clinician decided: Urgent')).toBeInTheDocument();
+  expect(screen.getByText('Reason: Seen by phone')).toBeInTheDocument();
 });

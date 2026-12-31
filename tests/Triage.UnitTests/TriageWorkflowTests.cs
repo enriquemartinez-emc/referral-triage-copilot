@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Triage.Core.Domain;
@@ -108,6 +109,30 @@ public class TriageWorkflowTests
         Assert.NotNull(review.Proposal);
         Assert.Equal(3, model.Requests.Count);
         Assert.Contains("could not be read", model.Requests[2][^1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Every_rejected_answer_is_counted()
+    {
+        // Other tests run at the same time and count too, so only this test's flow is listened to.
+        var mine = new AsyncLocal<bool> { Value = true };
+        var rejected = 0L;
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, l) =>
+        {
+            if (instrument == TriageMetrics.RejectedAnswers)
+            {
+                l.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>(
+            (_, value, _, _) => rejected += mine.Value ? value : 0
+        );
+        listener.Start();
+
+        await Workflow(() => "not json").StartAsync(Request(Letter), "s1", Token);
+
+        Assert.Equal(2, rejected);
     }
 
     [Fact]

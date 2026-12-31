@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 import { letterSource, referralQuery, referralUrl } from '@/api/referrals';
 import { LoadError } from '@/components/LoadError';
 import { HighlightedText } from '@/components/referral/HighlightedText';
+import { HistoryList } from '@/components/referral/HistoryList';
 import { LetterWarning } from '@/components/referral/LetterWarning';
 import { TriagePanel } from '@/components/referral/TriagePanel';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -69,6 +70,14 @@ export function ReferralPage() {
               </CardContent>
             </Card>
           </div>
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle>History</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <HistoryList id={id} />
+            </CardContent>
+          </Card>
         </>
       )}
     </>

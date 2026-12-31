@@ -79,6 +79,7 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
                 );
             }
 
+            TriageMetrics.RejectedAnswers.Add(1);
             messages.Add(new ChatMessage(ChatRole.Assistant, response.Text));
             messages.Add(
                 new ChatMessage(

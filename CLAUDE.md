@@ -6,6 +6,7 @@ Portfolio demo of a safe agentic workflow for healthcare. Current work is in `do
 - Build: `dotnet build Triage.slnx`
 - Unit tests: `dotnet test --project tests/Triage.UnitTests` and `npm test --prefix src/web`
 - Integration tests (need Docker, ask first): `dotnet test --project tests/Triage.IntegrationTests`
+- End-to-end test (needs the running app, ask first): `npm run e2e --prefix src/web`
 - Format: `dotnet csharpier format .` and `npm run format --prefix src/web`
 - Lint: `npm run lint --prefix src/web` (C# analyzers run as part of the build)
 - Run: `dotnet run --project src/Triage.AppHost`

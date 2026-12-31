@@ -9,42 +9,42 @@ These become GitHub issues once the repository is published.
 - Inbox and letter pages
 - CI, Dockerfile and Compose
 
-## M2 Thin slice
+## M2 Thin slice (built)
 
 ### 1. Store referrals and decisions in Postgres
 Goal: referral state survives a restart.
-- [ ] Postgres (pgvector image) runs from the AppHost and Compose
-- [ ] EF Core migrations; letters are seeded once
-- [ ] Integration tests run against Testcontainers
+- [x] Postgres (pgvector image) runs from the AppHost and Compose
+- [x] EF Core migrations; letters are seeded once
+- [x] Integration tests run against Testcontainers
 
 ### 2. Define the proposal contract
 Goal: a typed result that code can verify.
-- [ ] Outcome, urgency, specialty, rationale, missing information, citations
-- [ ] A citation holds a source ID and an exact quote
-- [ ] Invalid combinations are rejected, with unit tests
+- [x] Outcome, urgency, specialty, rationale, missing information, citations
+- [x] A citation holds a source ID and an exact quote
+- [x] Invalid combinations are rejected, with unit tests
 
 ### 3. Replay chat client
 Goal: the app and CI run with no API key.
-- [ ] `IChatClient` returning recorded responses, keyed by a hash of the request
-- [ ] A missing recording fails with a clear message
+- [x] `IChatClient` returning recorded responses, keyed by a hash of the request
+- [x] A missing recording fails with a clear message
 
 ### 4. First workflow: propose, wait for the clinician
 Goal: the Agent Framework workflow pauses for a decision.
 One model call per letter. A separate step is added in M3, when the agent looks up records and guidelines.
-- [ ] Workflow ends at a `RequestPort`
-- [ ] Progress is streamed over SSE as typed events
-- [ ] One referral produces one trace
+- [x] Workflow ends at a `RequestPort`
+- [x] Progress is streamed over SSE as typed events
+- [x] One referral produces one trace
 
 ### 5. Read PDF letters
 Goal: text with positions for highlighting.
-- [ ] PdfPig extracts words and their boxes; file type, size and page limits are enforced
-- [ ] A PDF without text goes to manual review
+- [x] PdfPig extracts words and their boxes; file type, size and page limits are enforced
+- [x] A PDF without text goes to manual review
 
 ### 6. Review and decide
 Goal: the clinician approves or overrides.
-- [ ] Clicking a citation highlights the passage
-- [ ] An override requires a reason
-- [ ] One Playwright happy path runs in CI
+- [x] Clicking a citation highlights the passage
+- [x] An override requires a reason
+- [ ] One Playwright happy path runs in CI (passes locally, waiting for CI)
 
 ## M3 Real agent
 Groq and Ollama providers, clinical MCP server, guideline search with pgvector.

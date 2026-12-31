@@ -4,10 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Triage.Api.Persistence;
 using Triage.Api.Triage;
 using Triage.Core.Data;
+using Triage.Core.Domain;
 using Triage.Core.Workflow;
 
 namespace Triage.Api;
 
+/// <param name="Outcome">The clinician's decision, or the proposal while there is no decision.</param>
 public sealed record ReferralSummary(
     string Id,
     string PatientId,
@@ -15,7 +17,9 @@ public sealed record ReferralSummary(
     string Subject,
     string From,
     DateTimeOffset ReceivedAt,
-    ReferralStatus Status
+    ReferralStatus Status,
+    ProposalOutcome? Outcome,
+    Urgency? Urgency
 );
 
 public sealed record ReferralDetail(
@@ -176,6 +180,10 @@ public static class ReferralEndpoints
             referral.Subject,
             referral.From,
             referral.ReceivedAt,
-            referral.Status
+            referral.Status,
+            referral.Decision?.Outcome ?? referral.Review?.Proposal?.Outcome,
+            referral.Decision is { } decision
+                ? decision.Urgency
+                : referral.Review?.Proposal?.Urgency
         );
 }

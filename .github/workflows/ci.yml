@@ -58,5 +58,16 @@ jobs:
           curl --retry 30 --retry-delay 1 --retry-all-errors --silent --fail http://localhost:8080/health
           curl --silent --fail http://localhost:8080/api/referrals | grep --quiet R-001
           curl --silent --fail http://localhost:8080/ | grep --quiet 'id="root"'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - name: End-to-end test, using a recorded model response
+        working-directory: src/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
       - if: failure()
         run: docker compose logs

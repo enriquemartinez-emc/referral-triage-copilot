@@ -3,6 +3,8 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { referralsQuery } from '@/api/referrals';
 import { LoadError } from '@/components/LoadError';
+import { OutcomeBadge, StatusBadge } from '@/components/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/format';
 
@@ -11,12 +13,19 @@ export function InboxPage() {
 
   return (
     <section aria-labelledby="inbox-title">
-      <h1 id="inbox-title" className="text-2xl font-semibold tracking-tight">
-        Referral inbox
-      </h1>
-      <p className="mt-1 mb-6 text-muted-foreground">
-        {data ? `${data.length} referrals, newest first` : 'Referrals, newest first'}
-      </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 id="inbox-title" className="text-2xl font-semibold tracking-tight">
+            Referral inbox
+          </h1>
+          <p className="mt-1 text-muted-foreground">
+            {data ? `${data.length} referrals, newest first` : 'Referrals, newest first'}
+          </p>
+        </div>
+        <Link to="/referrals/new" className={buttonVariants()}>
+          Add referral
+        </Link>
+      </div>
 
       {isPending && <Skeleton className="h-96 w-full" aria-label="Loading referrals" />}
       {isError && <LoadError what="the inbox" onRetry={() => void refetch()} />}
@@ -34,9 +43,15 @@ export function InboxPage() {
                     {referral.patientName} · {referral.from}
                   </p>
                 </div>
+                <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row">
+                  {referral.outcome && (
+                    <OutcomeBadge outcome={referral.outcome} urgency={referral.urgency} />
+                  )}
+                  <StatusBadge status={referral.status} />
+                </div>
                 <time
                   dateTime={referral.receivedAt}
-                  className="hidden shrink-0 text-sm text-muted-foreground tabular-nums sm:block"
+                  className="hidden w-36 shrink-0 text-right text-sm text-muted-foreground tabular-nums md:block"
                 >
                   {formatDateTime(referral.receivedAt)}
                 </time>

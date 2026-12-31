@@ -7,9 +7,11 @@ A demo of a safe agentic workflow for healthcare, built with C#/.NET 10, React a
 > All patients, letters and guidelines are fictional. This is not a medical device and must not be used for clinical care.
 
 ## Status
-Milestone 2 of 6 is in progress. The API can propose a triage for a letter, check its quotes and wait for a clinician's
-decision. **The review screen is not built yet**, and the model sees only the letter, not the patient record or the
-guidelines. Only letter R-001 has a recorded response so far. See the [backlog](docs/backlog.md).
+Milestone 2 of 6 is built. You can add a letter, get a proposal, see each quote in the letter, and approve or override.
+The model sees **only the letter** so far, not the patient record or the guidelines. Only letter R-001 has a recorded
+response, so other letters need a key. See the [backlog](docs/backlog.md).
+
+To try it without a key, open "Chest pain on exertion, now at rest", or upload `data/samples/R-001.pdf`.
 
 ## Run it
 
@@ -53,6 +55,9 @@ npm test --prefix src/web
 
 # Integration tests, need Docker
 dotnet test --project tests/Triage.IntegrationTests
+
+# End-to-end test, needs the app running on port 8080
+npm run e2e --prefix src/web
 ```
 
 ## Layout

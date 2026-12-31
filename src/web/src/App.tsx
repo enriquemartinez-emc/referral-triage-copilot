@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router';
+import { AddReferralPage } from '@/pages/AddReferralPage';
 import { InboxPage } from '@/pages/InboxPage';
 import { ReferralPage } from '@/pages/ReferralPage';
 
@@ -18,6 +19,7 @@ export function App() {
       <main className="mx-auto max-w-6xl px-6 py-8">
         <Routes>
           <Route path="/" element={<InboxPage />} />
+          <Route path="/referrals/new" element={<AddReferralPage />} />
           <Route path="/referrals/:id" element={<ReferralPage />} />
           <Route path="*" element={<p>This page does not exist.</p>} />
         </Routes>

@@ -22,6 +22,9 @@ public sealed class PostgresServer : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _container.DisposeAsync();
 
+    /// <summary>A database that already exists.</summary>
+    public string ExistingDatabase => _container.GetConnectionString();
+
     /// <summary>A connection string for a database that the app creates on first use.</summary>
     public string NewDatabase() =>
         new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString())

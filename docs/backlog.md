@@ -1,12 +1,12 @@
 # Backlog
 
-**Now:** milestone 3, a real agent. **Next task:** [#19 Guideline search](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/19).
+**Now:** milestone 3, a real agent. **Next task:** [#20 Investigation step](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/20).
 
 | Milestone | What you can do when it is finished | Tasks done | Status |
 |---|---|---|---|
 | [M1 Skeleton](#m1-skeleton) | Browse fictional letters in a running app | 4 of 4 | Done |
 | [M2 Thin slice](#m2-thin-slice) | Upload a letter, get a proposal, check its quotes, decide | 6 of 6 | Done |
-| [M3 Real agent](#m3-real-agent) | Watch the agent use the patient record and guidelines | 1 of 4 | **In progress** |
+| [M3 Real agent](#m3-real-agent) | Watch the agent use the patient record and guidelines | 2 of 4 | **In progress** |
 | [M4 Safety](#m4-safety) | See a manipulated letter get caught | 0 of 5 | Planned |
 | [M5 Evals](#m5-evals) | See how reliable the agent is, with numbers | 0 of 5 | Planned |
 | [M6 Polish](#m6-polish) | Show it to someone in two minutes | 0 of 4 | Planned |
@@ -66,13 +66,12 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 - [x] Names, patient IDs and full dates of birth are left out
 - [x] Runs from the AppHost and Compose, and is not reachable from outside
 
-**[#19](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/19) Guideline search** (next)
-- [ ] Choose a small embedding model and confirm it fits an 8 GB machine
-- [ ] Ollama runs from the AppHost and Compose
-- [ ] Guidelines are split into sections and stored with pgvector
-- [ ] A `search_guidelines` tool returns quotable passages with their source
-- [ ] A test checks that each letter's expected guideline is found
-- [ ] The app still starts, and says so clearly, when Ollama is not available
+**[#19](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/19) Guideline search**
+- [x] Choose a small embedding model and confirm it fits an 8 GB machine (266 MB in use while measuring)
+- [x] Guidelines are split into sections and stored with pgvector
+- [x] A `search_guidelines` tool returns quotable passages with their source
+- [x] A test checks that each letter's expected guideline is found
+- [x] A missing model file stops the server with a message that says how to get it
 
 **[#20](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/20) Investigation step**
 - [ ] The agent chooses its lookups, limited in number and time
@@ -145,4 +144,5 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 - Aspire is for development only; viewers use Compose ([ADR 2](adr/0002-aspire-for-development-only.md)).
 - One model call replaced the planned extract and propose steps. A second step returns in #20, because Groq cannot
   combine tool use and structured output in one call.
+- The search model runs inside the MCP server instead of Ollama ([ADR 3](adr/0003-guideline-search.md)).
 - Live model calls wait until the agent is complete, except for one trial letter in #20.

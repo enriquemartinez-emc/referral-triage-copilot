@@ -28,6 +28,7 @@ For development, with the .NET 10 SDK and Node 24 or newer:
 
 ```sh
 npm ci --prefix src/web
+scripts/get-embedding-model.sh   # 133 MB, used for guideline search
 dotnet run --project src/Triage.AppHost
 ```
 
@@ -60,11 +61,15 @@ dotnet test --project tests/Triage.IntegrationTests
 npm run e2e --prefix src/web
 ```
 
+## Model used for search
+Guideline search uses [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) (MIT license). It runs inside
+the MCP server, so search text never leaves the machine.
+
 ## Layout
 | Path | Contents |
 |---|---|
 | `src/Triage.Api` | HTTP API; also serves the built frontend |
-| `src/Triage.ClinicalMcp` | Read-only MCP server for patient records. The agent does not use it yet |
+| `src/Triage.ClinicalMcp` | Read-only MCP server for patient records and guideline search. The agent does not use it yet |
 | `src/Triage.Core` | Domain types and synthetic data loading |
 | `src/Triage.ServiceDefaults` | Telemetry, health checks, HTTP resilience |
 | `src/Triage.AppHost` | Starts everything for development |

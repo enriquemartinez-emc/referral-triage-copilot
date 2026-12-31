@@ -1,37 +1,48 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Triage.ClinicalMcp;
+using Triage.Core.Data;
 
 namespace Triage.IntegrationTests;
 
 public sealed class ClinicalMcpTests : IDisposable
 {
-    private readonly WebApplicationFactory<ClinicalTools> _server = new();
+    private readonly WebApplicationFactory<ClinicalTools> _server;
+
+    public ClinicalMcpTests(PostgresServer postgres)
+    {
+        _server = new WebApplicationFactory<ClinicalTools>().WithWebHostBuilder(builder =>
+            builder.UseSetting("ConnectionStrings:triage", postgres.ExistingDatabase)
+        );
+    }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public void Dispose() => _server.Dispose();
 
     [Fact]
-    public async Task Every_tool_is_read_only_and_takes_no_input()
+    public async Task Every_tool_is_read_only_and_none_lets_the_model_choose_a_patient()
     {
         await using var client = await ConnectAsync("DEMO-003");
 
         var tools = await client.ListToolsAsync(cancellationToken: Token);
 
         Assert.Equal(
-            ["get_medications", "get_patient_summary", "get_recent_results"],
+            ["get_medications", "get_patient_summary", "get_recent_results", "search_guidelines"],
             tools.Select(t => t.Name).Order()
         );
         Assert.All(tools, tool =>
         {
             Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint);
-            Assert.True(
-                !tool.JsonSchema.TryGetProperty("properties", out var inputs)
-                    || !inputs.EnumerateObject().Any()
+            Assert.DoesNotContain(
+                "patient",
+                tool.JsonSchema.GetRawText(),
+                StringComparison.OrdinalIgnoreCase
             );
         });
     }
@@ -67,6 +78,51 @@ public sealed class ClinicalMcpTests : IDisposable
         );
 
         Assert.DoesNotContain("Tamoxifen", Text(result), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_search_finds_the_expected_guideline_for_every_letter()
+    {
+        await using var client = await ConnectAsync("DEMO-001");
+        var data = SyntheticData.Load(Path.Combine(AppContext.BaseDirectory, "data"));
+        using var cases = JsonDocument.Parse(
+            await File.ReadAllTextAsync(
+                Path.Combine(AppContext.BaseDirectory, "evals", "cases.json"),
+                Token
+            )
+        );
+
+        foreach (var item in cases.RootElement.EnumerateArray())
+        {
+            // Only the subject line, which is harder than searching with the whole letter.
+            var subject = data.Letters[item.GetProperty("letterId").GetString()!].Subject;
+            var arguments = new Dictionary<string, object?> { ["query"] = subject };
+
+            var found = Text(
+                await client.CallToolAsync("search_guidelines", arguments, cancellationToken: Token)
+            );
+
+            Assert.Contains(
+                $"<guideline id=\"{item.GetProperty("relevantGuideline").GetString()}\">",
+                found,
+                StringComparison.Ordinal
+            );
+        }
+    }
+
+    [Fact]
+    public async Task An_empty_search_explains_what_to_do()
+    {
+        await using var client = await ConnectAsync("DEMO-001");
+        var arguments = new Dictionary<string, object?> { ["query"] = " " };
+
+        var result = await client.CallToolAsync(
+            "search_guidelines",
+            arguments,
+            cancellationToken: Token
+        );
+
+        Assert.StartsWith("Describe the symptoms", Text(result), StringComparison.Ordinal);
     }
 
     [Fact]

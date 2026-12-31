@@ -17,17 +17,21 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://dashboard:18889
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
 
-  # Patient records for the agent. It has no login, so like the database it is not published to the host.
+  # Patient records and guidelines for the agent. It has no login, so like the database it is not published to the host.
   clinical-mcp:
     build:
       context: .
       target: clinical-mcp
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
+      ConnectionStrings__triage: Host=postgres;Database=triage;Username=postgres;Password=local-demo-only
       OTEL_SERVICE_NAME: clinical-mcp
       OTEL_EXPORTER_OTLP_ENDPOINT: http://dashboard:18889
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
 
-  # Not published to the host: only the app can reach it.
+  # Not published to the host: only the other services can reach it.
   postgres:
     image: pgvector/pgvector:pg17
     environment:

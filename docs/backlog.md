@@ -28,8 +28,9 @@ Goal: the app and CI run with no API key.
 - [ ] `IChatClient` returning recorded responses, keyed by a hash of the request
 - [ ] A missing recording fails with a clear message
 
-### 4. First workflow: extract, propose, wait for the clinician
+### 4. First workflow: propose, wait for the clinician
 Goal: the Agent Framework workflow pauses for a decision.
+One model call per letter. A separate step is added in M3, when the agent looks up records and guidelines.
 - [ ] Workflow ends at a `RequestPort`
 - [ ] Progress is streamed over SSE as typed events
 - [ ] One referral produces one trace

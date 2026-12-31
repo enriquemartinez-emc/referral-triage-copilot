@@ -7,7 +7,9 @@ A demo of a safe agentic workflow for healthcare, built with C#/.NET 10, React a
 > All patients, letters and guidelines are fictional. This is not a medical device and must not be used for clinical care.
 
 ## Status
-Milestone 1 of 6: the inbox and letters work. **The agent is not built yet.** See the [backlog](docs/backlog.md).
+Milestone 2 of 6 is in progress. The API can propose a triage for a letter, check its quotes and wait for a clinician's
+decision. **The review screen is not built yet**, and the model sees only the letter, not the patient record or the
+guidelines. Only letter R-001 has a recorded response so far. See the [backlog](docs/backlog.md).
 
 ## Run it
 

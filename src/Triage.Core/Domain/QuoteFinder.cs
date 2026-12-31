@@ -8,8 +8,9 @@ public readonly record struct TextSpan(int Start, int Length);
 public static class QuoteFinder
 {
     /// <summary>
-    /// Finds a quote in its source. Only whitespace may differ, because line breaks move when text is
-    /// extracted from a PDF. Case and punctuation must match.
+    /// Finds a quote in its source. Whitespace may differ, because line breaks move when text is extracted
+    /// from a PDF. Case may differ, because models lower-case the start of a sentence when quoting it.
+    /// Every word and punctuation mark must match.
     /// </summary>
     public static TextSpan? Find(string source, string quote)
     {
@@ -22,7 +23,7 @@ public static class QuoteFinder
         var match = Regex.Match(
             source,
             string.Join(@"\s+", words.Select(Regex.Escape)),
-            RegexOptions.CultureInvariant
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
         );
 
         return match.Success ? new TextSpan(match.Index, match.Length) : null;

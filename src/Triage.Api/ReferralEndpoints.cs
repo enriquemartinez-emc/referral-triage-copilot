@@ -1,7 +1,10 @@
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Triage.Api.Persistence;
+using Triage.Api.Triage;
 using Triage.Core.Data;
+using Triage.Core.Workflow;
 
 namespace Triage.Api;
 
@@ -15,7 +18,14 @@ public sealed record ReferralSummary(
     ReferralStatus Status
 );
 
-public sealed record ReferralDetail(ReferralSummary Summary, string LetterText);
+public sealed record ReferralDetail(
+    ReferralSummary Summary,
+    string LetterText,
+    TriageReview? Review,
+    ClinicianDecision? Decision
+);
+
+public sealed record StatusUpdate(ReferralStatus Status, DateTimeOffset At);
 
 public static class ReferralEndpoints
 {
@@ -24,6 +34,9 @@ public static class ReferralEndpoints
         var group = app.MapGroup("/api/referrals").WithTags("Referrals");
         group.MapGet("/", List).WithName("ListReferrals");
         group.MapGet("/{id}", Get).WithName("GetReferral");
+        group.MapPost("/{id}/triage", Start).WithName("StartTriage");
+        group.MapPost("/{id}/decision", Decide).WithName("DecideReferral");
+        group.MapGet("/{id}/events", Events).WithName("StreamReferralEvents");
     }
 
     private static async Task<Ok<List<ReferralSummary>>> List(
@@ -53,8 +66,95 @@ public static class ReferralEndpoints
 
         return referral is null
             ? TypedResults.NotFound()
-            : TypedResults.Ok(new ReferralDetail(Summarize(referral, data), referral.LetterText));
+            : TypedResults.Ok(
+                new ReferralDetail(
+                    Summarize(referral, data),
+                    referral.LetterText,
+                    referral.Review,
+                    referral.Decision
+                )
+            );
     }
+
+    private static async Task<Results<Accepted, NotFound, ProblemHttpResult>> Start(
+        string id,
+        TriageDbContext db,
+        TriageService triage,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!await db.Referrals.AnyAsync(r => r.Id == id, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        return await triage.StartAsync(id, cancellationToken)
+            ? TypedResults.Accepted($"/api/referrals/{id}")
+            : Conflict("Triage has already started.");
+    }
+
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> Decide(
+        string id,
+        DecisionRequest request,
+        TriageDbContext db,
+        TriageService triage,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!await db.Referrals.AnyAsync(r => r.Id == id, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        return await triage.DecideAsync(id, request, cancellationToken) is { } problem
+            ? Conflict(problem)
+            : TypedResults.NoContent();
+    }
+
+    private static async Task<Results<ServerSentEventsResult<StatusUpdate>, NotFound>> Events(
+        string id,
+        TriageDbContext db,
+        CancellationToken cancellationToken
+    ) =>
+        await db.Referrals.AnyAsync(r => r.Id == id, cancellationToken)
+            ? TypedResults.ServerSentEvents(ReadEvents(id, db, cancellationToken), "status")
+            : TypedResults.NotFound();
+
+    /// <summary>
+    /// Sends past events, then new ones until the model's work is over. Polling the table is simple, and unlike
+    /// in-memory notifications it cannot miss an event.
+    /// </summary>
+    private static async IAsyncEnumerable<StatusUpdate> ReadEvents(
+        string id,
+        TriageDbContext db,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        long last = 0;
+        while (true)
+        {
+            var events = await db
+                .Events.AsNoTracking()
+                .Where(e => e.ReferralId == id && e.Id > last)
+                .OrderBy(e => e.Id)
+                .ToListAsync(cancellationToken);
+            foreach (var item in events)
+            {
+                last = item.Id;
+                yield return new StatusUpdate(item.Status, item.At);
+            }
+
+            if (events is not [] && events[^1].Status != ReferralStatus.Processing)
+            {
+                yield break;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+        }
+    }
+
+    private static ProblemHttpResult Conflict(string problem) =>
+        TypedResults.Problem(problem, statusCode: StatusCodes.Status409Conflict);
 
     private static ReferralSummary Summarize(Referral referral, SyntheticData data) =>
         new(

@@ -1,0 +1,34 @@
+{
+  "requestHash": "639ab49c7339efddc2c128b7cdac49b6979dbaa12698e376ea693de17413093f",
+  "recordedAt": "2026-12-30T19:21:07.3926632+00:00",
+  "response": {
+    "messages": [
+      {
+        "createdAt": "2026-12-30T19:21:07+00:00",
+        "role": "assistant",
+        "contents": [
+          {
+            "$type": "text",
+            "text": "{\"outcome\":\"Triage\",\"urgency\":\"Emergency\",\"specialty\":\"Cardiology\",\"rationale\":\"The patient has new‑onset chest pain at rest with associated sweating and arm discomfort, suggesting possible acute coronary syndrome. The duration and worsening pattern meet criteria for emergency evaluation. No ECG is available, further supporting immediate assessment.\",\"missingInformation\":[],\"citations\":[{\"quote\":\"three weeks of central chest tightness on climbing stairs. Since yesterday evening the tightness has also come on at rest\",\"sourceId\":\"letter\"},{\"quote\":\"the longest episode lasted 25 minutes, with sweating and discomfort in the left arm\",\"sourceId\":\"letter\"}]}"
+          }
+        ],
+        "messageId": "chatcmpl-8bc90506-545e-41ed-b1f4-8ab325302014"
+      }
+    ],
+    "responseId": "chatcmpl-8bc90506-545e-41ed-b1f4-8ab325302014",
+    "modelId": "openai/gpt-oss-120b",
+    "createdAt": "2026-12-30T19:21:07+00:00",
+    "finishReason": "stop",
+    "usage": {
+      "inputTokenCount": 654,
+      "outputTokenCount": 592,
+      "totalTokenCount": 1246,
+      "reasoningTokenCount": 450,
+      "additionalCounts": {
+        "OutputTokenDetails.AudioTokenCount": 0,
+        "OutputTokenDetails.AcceptedPredictionTokenCount": 0,
+        "OutputTokenDetails.RejectedPredictionTokenCount": 0
+      }
+    }
+  }
+}

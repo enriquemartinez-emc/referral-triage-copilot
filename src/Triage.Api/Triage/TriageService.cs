@@ -1,0 +1,187 @@
+using Microsoft.EntityFrameworkCore;
+using Triage.Api.Persistence;
+using Triage.Core.Domain;
+using Triage.Core.Workflow;
+
+namespace Triage.Api.Triage;
+
+public sealed record DecisionRequest(
+    DecisionAction Action,
+    ProposalOutcome? Outcome,
+    Urgency? Urgency,
+    string? Reason
+);
+
+/// <summary>Moves a referral between states. Each change is a single conditional update, so two requests cannot both win.</summary>
+public sealed class TriageService(
+    TriageDbContext db,
+    TriageWorkflow workflow,
+    TriageQueue queue,
+    TimeProvider clock,
+    ILogger<TriageService> logger
+)
+{
+    /// <summary>There is no login in this demo, so every decision is made by the same fictional clinician.</summary>
+    private const string DemoClinician = "Demo clinician";
+
+    /// <returns>False when triage has already started or finished.</returns>
+    public async Task<bool> StartAsync(string id, CancellationToken cancellationToken)
+    {
+        var started = await db
+            .Referrals.Where(r =>
+                r.Id == id && (r.Status == ReferralStatus.New || r.Status == ReferralStatus.Failed)
+            )
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(r => r.Status, ReferralStatus.Processing),
+                cancellationToken
+            );
+        if (started == 0)
+        {
+            return false;
+        }
+
+        await AddEventAsync(id, ReferralStatus.Processing, cancellationToken);
+        queue.Add(id);
+        return true;
+    }
+
+    /// <summary>Asks the model for a proposal. Called by the background worker.</summary>
+    public async Task ProposeAsync(string id, CancellationToken cancellationToken)
+    {
+        var referral = await db.Referrals.SingleAsync(r => r.Id == id, cancellationToken);
+        if (referral.Status != ReferralStatus.Processing)
+        {
+            return;
+        }
+
+        // A new session each time, so a retry never continues from a failed run.
+        referral.SessionId = Guid.NewGuid().ToString("N");
+        try
+        {
+            referral.Review = await workflow.StartAsync(
+                new ReferralLetter(
+                    referral.Id,
+                    referral.PatientId,
+                    referral.Subject,
+                    referral.From,
+                    referral.ReceivedAt,
+                    referral.LetterText
+                ),
+                referral.SessionId,
+                cancellationToken
+            );
+            referral.Status = ReferralStatus.AwaitingDecision;
+        }
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Only the type: provider error messages can repeat parts of the prompt.
+            logger.LogError(
+                "Proposal for referral {ReferralId} failed with {ErrorType}",
+                id,
+                e.GetType().Name
+            );
+            referral.Status = ReferralStatus.Failed;
+        }
+
+        await AddEventAsync(id, referral.Status, cancellationToken);
+    }
+
+    /// <returns>A problem to show the clinician, or null when the decision was saved.</returns>
+    public async Task<string?> DecideAsync(
+        string id,
+        DecisionRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var referral = await db
+            .Referrals.AsNoTracking()
+            .SingleAsync(r => r.Id == id, cancellationToken);
+        if (referral is not { Status: ReferralStatus.AwaitingDecision, SessionId: { } sessionId })
+        {
+            return "This referral is not waiting for a decision.";
+        }
+
+        var (decision, problem) = CreateDecision(request, referral.Review?.Proposal);
+        if (decision is null)
+        {
+            return problem;
+        }
+
+        var final = await workflow.DecideAsync(sessionId, decision, cancellationToken);
+
+        // The workflow has no side effects, so if two decisions race, only the first saved one counts.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var saved = await db
+            .Referrals.Where(r => r.Id == id && r.Status == ReferralStatus.AwaitingDecision)
+            .ExecuteUpdateAsync(
+                set =>
+                    set.SetProperty(r => r.Status, ReferralStatus.Decided)
+                        .SetProperty(r => r.Decision, final),
+                cancellationToken
+            );
+        if (saved == 0)
+        {
+            return "Someone else has already decided this referral.";
+        }
+
+        await AddEventAsync(id, ReferralStatus.Decided, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return null;
+    }
+
+    private (ClinicianDecision? Decision, string? Problem) CreateDecision(
+        DecisionRequest request,
+        TriageProposal? proposal
+    )
+    {
+        var now = clock.GetUtcNow();
+        if (request.Action == DecisionAction.Approve)
+        {
+            return proposal is null
+                ? (null, "There is no valid proposal to approve. Enter your own decision.")
+                : (ClinicianDecision.Approve(proposal, DemoClinician, now), null);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Reason))
+        {
+            return (null, "Give a reason for overriding.");
+        }
+
+        if (
+            request.Outcome is not { } outcome
+            || (outcome == ProposalOutcome.Triage) != (request.Urgency is not null)
+        )
+        {
+            return (null, "Choose an urgency, or say that more information is needed.");
+        }
+
+        return (
+            new ClinicianDecision(
+                DecisionAction.Override,
+                outcome,
+                request.Urgency,
+                request.Reason.Trim(),
+                DemoClinician,
+                now
+            ),
+            null
+        );
+    }
+
+    private async Task AddEventAsync(
+        string id,
+        ReferralStatus status,
+        CancellationToken cancellationToken
+    )
+    {
+        db.Events.Add(
+            new TriageEvent
+            {
+                ReferralId = id,
+                Status = status,
+                At = clock.GetUtcNow(),
+            }
+        );
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}

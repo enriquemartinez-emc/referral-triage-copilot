@@ -1,9 +1,12 @@
 using System.Text.Json.Serialization;
+using Microsoft.Agents.AI.Workflows.Checkpointing;
 using Microsoft.EntityFrameworkCore;
 using Triage.Api;
 using Triage.Api.Persistence;
+using Triage.Api.Triage;
 using Triage.Core.Ai;
 using Triage.Core.Data;
+using Triage.Core.Workflow;
 using Triage.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +35,13 @@ builder.Services.AddSingleton(services =>
         Path.Combine(AppContext.BaseDirectory, "recordings")
     );
 });
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<JsonCheckpointStore, PostgresCheckpointStore>();
+builder.Services.AddSingleton<TriageWorkflow>();
+builder.Services.AddSingleton<TriageQueue>();
+builder.Services.AddScoped<TriageService>();
+builder.Services.AddHostedService<TriageWorker>();
 
 var app = builder.Build();
 

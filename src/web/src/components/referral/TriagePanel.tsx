@@ -58,6 +58,12 @@ export function TriagePanel({ referral, selected, onSelect }: Props) {
           {status === 'New' ? 'Get AI proposal' : 'Try again'}
         </Button>
         <ErrorMessage error={start.error} />
+        {status === 'Failed' && (
+          <div className="border-t pt-5">
+            <p className="mb-3 text-sm font-medium">Or decide without the AI</p>
+            <DecisionForm id={id} proposal={null} />
+          </div>
+        )}
       </div>
     );
   }

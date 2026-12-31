@@ -15,6 +15,9 @@ internal sealed partial class InvestigateExecutor(
     InvestigationLimits limits
 ) : Executor<ReferralLetter, InvestigatedLetter>("investigate")
 {
+    public const string MedicinesTool = "get_medications";
+    public const string MedicinesSource = "medications";
+
     private const string GuidelineSearch = "search_guidelines";
 
     /// <summary>
@@ -22,7 +25,7 @@ internal sealed partial class InvestigateExecutor(
     /// </summary>
     private static readonly Dictionary<string, (string SourceId, string Title)> Allowed = new()
     {
-        ["get_medications"] = ("medications", "Medicines"),
+        [MedicinesTool] = (MedicinesSource, "Medicines"),
         ["get_patient_summary"] = ("patient_summary", "Patient summary"),
         ["get_recent_results"] = ("recent_results", "Test results"),
         [GuidelineSearch] = ("", "Guideline search"),

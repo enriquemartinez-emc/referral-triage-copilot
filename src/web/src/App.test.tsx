@@ -40,6 +40,8 @@ const awaiting = {
       missingInformation: [],
     },
     problems: [],
+    redFlags: [],
+    raisedFrom: null,
     investigation: {
       lookups: [
         { title: 'Medicines', query: null, succeeded: true, sourceIds: ['medications'] },
@@ -162,4 +164,28 @@ test('hidden text and instructions to an AI are shown as plain text, and only wh
 test('the inbox marks suspicious letters', async () => {
   renderAt('/', Response.json([{ ...summary, suspicious: true }]));
   expect(await screen.findByText('Check letter')).toBeInTheDocument();
+});
+
+test('a raised urgency says what the AI proposed and why it was raised', async () => {
+  const evidence = ['Chest pain <i>at rest</i>.'];
+  const review = {
+    ...awaiting.review,
+    redFlags: [{ guideline: 'chest-pain', rule: 'Chest pain at rest', evidence }],
+    raisedFrom: { outcome: 'Triage', urgency: 'Routine' },
+  };
+  renderAt('/referrals/R-001', Response.json({ ...awaiting, review }));
+  const flags = await screen.findByRole('region', { name: 'Red flags' });
+  expect(flags).toHaveTextContent(
+    'Raised to Emergency by a safety rule. The AI proposed: Routine.',
+  );
+  expect(flags).toHaveTextContent('Chest pain <i>at rest</i>.');
+});
+
+test('red flags stay visible when the AI is unavailable', async () => {
+  const redFlags = [{ guideline: 'chest-pain', rule: 'Chest pain at rest', evidence: [] }];
+  const review = { ...awaiting.review, proposal: null, redFlags };
+  const failed = { ...detail, summary: { ...summary, status: 'Failed' }, review };
+  renderAt('/referrals/R-001', Response.json(failed));
+  expect(await screen.findByRole('region', { name: 'Red flags' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
 });

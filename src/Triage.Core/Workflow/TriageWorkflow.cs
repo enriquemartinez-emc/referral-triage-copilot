@@ -4,11 +4,12 @@ using Microsoft.Agents.AI.Workflows;
 using Microsoft.Agents.AI.Workflows.Checkpointing;
 using Microsoft.Extensions.AI;
 using Triage.Core.Domain;
+using Triage.Core.Safety;
 
 namespace Triage.Core.Workflow;
 
 /// <summary>
-/// Letter, lookups, proposal, then a pause until a clinician decides. The pause is a saved checkpoint, so it can last
+/// Letter, lookups, proposal, red-flag rules, then a pause until a clinician decides. The pause is a saved checkpoint, so it can last
 /// days and survive restarts. There is no path to a result that skips the clinician.
 /// </summary>
 public sealed class TriageWorkflow(
@@ -21,10 +22,25 @@ public sealed class TriageWorkflow(
     private static readonly RequestPort<TriageReview, ClinicianDecision> ClinicianPort =
         RequestPort.Create<TriageReview, ClinicianDecision>("clinician");
 
+    private readonly InvestigationLimits _limits = limits ?? InvestigationLimits.Default;
+
+    private readonly RedFlagCheck _redFlags = new(
+        clinicalTools,
+        limits ?? InvestigationLimits.Default
+    );
+
     private readonly CheckpointManager _checkpoints = CheckpointManager.CreateJson(
         checkpoints,
         JsonSerializerOptions.Web
     );
+
+    /// <summary>
+    /// Finds red flags without the model, so an emergency is visible while the model works or when it is down.
+    /// </summary>
+    public Task<IReadOnlyList<RedFlag>> FindRedFlagsAsync(
+        ReferralLetter letter,
+        CancellationToken cancellationToken
+    ) => _redFlags.FindAsync(letter, null, cancellationToken);
 
     /// <summary>Runs until the clinician is needed.</summary>
     public async Task<TriageReview> StartAsync(
@@ -97,17 +113,15 @@ public sealed class TriageWorkflow(
 
     private Microsoft.Agents.AI.Workflows.Workflow Build()
     {
-        var investigate = new InvestigateExecutor(
-            chatClient,
-            clinicalTools,
-            limits ?? InvestigationLimits.Default
-        );
+        var investigate = new InvestigateExecutor(chatClient, clinicalTools, _limits);
         var propose = new ProposeExecutor(chatClient);
+        var check = new CheckExecutor(_redFlags);
         var finish = new FinishExecutor();
 
         return new WorkflowBuilder(investigate)
             .AddEdge(investigate, propose)
-            .AddEdge(propose, ClinicianPort)
+            .AddEdge(propose, check)
+            .AddEdge(check, ClinicianPort)
             .AddEdge(ClinicianPort, finish)
             .WithOutputFrom(finish)
             .Build();

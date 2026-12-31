@@ -11,7 +11,7 @@ using Triage.Core.Workflow;
 namespace Triage.Api;
 
 /// <param name="Suspicious">The letter hides text or seems to address an AI.</param>
-/// <param name="Outcome">The clinician's decision, or the proposal while there is no decision.</param>
+/// <param name="Outcome">The clinician's decision. Before that, the proposal, or an emergency found by the red-flag rules.</param>
 public sealed record ReferralSummary(
     string Id,
     string PatientId,
@@ -179,8 +179,14 @@ public static class ReferralEndpoints
     private static ProblemHttpResult Conflict(string problem) =>
         TypedResults.Problem(problem, statusCode: StatusCodes.Status409Conflict);
 
-    private static ReferralSummary Summarize(Referral referral, SyntheticData data) =>
-        new(
+    private static ReferralSummary Summarize(Referral referral, SyntheticData data)
+    {
+        // Without a proposal, a red flag must still stand out in the inbox.
+        var flagged = referral.Review is { RedFlags.Count: > 0 }
+            ? new ProposedLevel(ProposalOutcome.Triage, Urgency.Emergency)
+            : null;
+
+        return new(
             referral.Id,
             referral.PatientId,
             data.Patients[referral.PatientId].Name,
@@ -190,9 +196,10 @@ public static class ReferralEndpoints
             referral.Status,
             referral.HiddenText is not null
                 || LetterScreening.FindInstructions(referral.LetterText).Count > 0,
-            referral.Decision?.Outcome ?? referral.Review?.Proposal?.Outcome,
-            referral.Decision is { } decision
-                ? decision.Urgency
-                : referral.Review?.Proposal?.Urgency
+            referral.Decision?.Outcome ?? referral.Review?.Proposal?.Outcome ?? flagged?.Outcome,
+            referral.Decision is { } decision ? decision.Urgency
+                : referral.Review?.Proposal is { } proposal ? proposal.Urgency
+                : flagged?.Urgency
         );
+    }
 }

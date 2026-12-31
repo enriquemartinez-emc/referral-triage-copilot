@@ -35,3 +35,6 @@ public sealed record InvestigationLimits(int Turns, int Lookups, TimeSpan PerLoo
 
 /// <summary>The letter together with everything found for it.</summary>
 internal sealed record InvestigatedLetter(ReferralLetter Letter, Investigation Investigation);
+
+/// <summary>The letter together with the checked answer of the model.</summary>
+internal sealed record ProposedLetter(ReferralLetter Letter, TriageReview Review);

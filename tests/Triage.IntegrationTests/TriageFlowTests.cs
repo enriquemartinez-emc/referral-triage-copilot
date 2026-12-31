@@ -121,6 +121,11 @@ public sealed class TriageFlowTests(PostgresServer postgres) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Accepted, start.StatusCode);
             await WaitForAsync(client, ReferralStatus.Failed);
         }
+
+        // The red-flag rules do not need the model.
+        var referral = await GetAsync(client);
+        Assert.Contains(referral.Review!.RedFlags, f => f.Guideline == "chest-pain");
+        Assert.Equal(Urgency.Emergency, referral.Summary.Urgency);
     }
 
     [Fact]

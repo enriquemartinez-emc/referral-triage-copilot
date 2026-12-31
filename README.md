@@ -15,6 +15,9 @@ limits, and the screen lists every lookup. See the [backlog](docs/backlog.md).
 Its prompts are new, so the earlier recorded answer no longer applies. All letters will be recorded in milestone 5, and
 the demo will then work without a key.
 
+Rules in plain code look for emergencies in every letter that is triaged. They can raise the proposed urgency, never
+lower it, and they work even when the model is down.
+
 Letters that hide text or seem to address an AI are flagged, and hidden text never reaches the model. To see this
 without a key, upload `data/samples/R-001-hidden-instructions.pdf`.
 

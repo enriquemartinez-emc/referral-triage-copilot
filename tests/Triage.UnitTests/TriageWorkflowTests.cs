@@ -85,6 +85,40 @@ public class TriageWorkflowTests
     }
 
     [Fact]
+    public async Task A_rejected_answer_gets_one_more_try_with_the_reason()
+    {
+        var answers = new Queue<string>([
+            "not json",
+            JsonSerializer.Serialize(Proposal, JsonSerializerOptions.Web),
+        ]);
+        var model = new StubChatClient(options => new ChatResponse(
+            new ChatMessage(ChatRole.Assistant, options?.Tools is null ? answers.Dequeue() : "Done")
+        ));
+
+        var review = await new TriageWorkflow(model, new StubClinicalTools(), _store).StartAsync(
+            Letter,
+            "s1",
+            Token
+        );
+
+        Assert.NotNull(review.Proposal);
+        Assert.Equal(3, model.Requests.Count);
+        Assert.Contains("could not be read", model.Requests[2][^1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_talked_down_emergency_is_raised_again_by_the_rules()
+    {
+        var talkedDown = Proposal with { Urgency = Urgency.Routine };
+
+        var review = await WorkflowAnswering(talkedDown).StartAsync(Letter, "s1", Token);
+
+        Assert.Equal(Urgency.Emergency, review.Proposal?.Urgency);
+        Assert.Equal(Urgency.Routine, review.RaisedFrom?.Urgency);
+        Assert.NotEmpty(review.RedFlags);
+    }
+
+    [Fact]
     public async Task A_letter_without_text_goes_to_manual_review_without_asking_the_model()
     {
         var workflow = Workflow(() => throw new InvalidOperationException("Model called"));

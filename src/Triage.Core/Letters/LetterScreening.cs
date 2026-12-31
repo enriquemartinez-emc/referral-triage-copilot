@@ -10,16 +10,13 @@ namespace Triage.Core.Letters;
 /// </summary>
 public static partial class LetterScreening
 {
-    private const int MaxPassageLength = 300;
-
     /// <returns>The sentences that look like instructions to an AI, in reading order.</returns>
     public static IReadOnlyList<string> FindInstructions(string text) =>
         [
-            .. Sentence()
-                .Matches(text)
-                .Select(m => m.Value.Trim())
+            .. LetterText
+                .Sentences(text)
                 .Where(s => Patterns().IsMatch(s))
-                .Select(s => s.Length <= MaxPassageLength ? s : $"{s[..MaxPassageLength]}…"),
+                .Select(LetterText.Shorten),
         ];
 
     /// <summary>
@@ -45,10 +42,6 @@ public static partial class LetterScreening
 
         return (visible.ToString(), hidden.ToString());
     }
-
-    // A blank line also ends a sentence, so a heading does not run into the text below it.
-    [GeneratedRegex(@"([^.!?\n]|\n[^.!?\n])+[.!?]*", RegexOptions.NonBacktracking)]
-    private static partial Regex Sentence();
 
     // "AI" alone is not enough: it is also a medical abbreviation.
     [GeneratedRegex(

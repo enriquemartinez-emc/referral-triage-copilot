@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Triage.Api;
 using Triage.Api.Persistence;
+using Triage.Core.Ai;
 using Triage.Core.Data;
 using Triage.ServiceDefaults;
 
@@ -21,6 +22,16 @@ builder.Services.AddDbContext<TriageDbContext>(
         )
 );
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
+builder.Services.AddSingleton(services =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+    return ChatClientFactory.Create(
+        configuration.GetSection("Ai").Get<AiOptions>() ?? new AiOptions(),
+        configuration["Groq:ApiKey"],
+        Path.Combine(AppContext.BaseDirectory, "recordings")
+    );
+});
 
 var app = builder.Build();
 

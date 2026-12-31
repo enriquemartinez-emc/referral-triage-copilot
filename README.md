@@ -29,11 +29,28 @@ dotnet run --project src/Triage.AppHost
 
 The Aspire dashboard link is printed on start and lists the web address.
 
+### Models
+
+By default the app replays recorded model responses and needs no key. To call the real model, create a free
+[Groq key](https://console.groq.com/keys) and store it outside the repository:
+
+```sh
+read -rs GROQ_KEY
+dotnet user-secrets set "Groq:ApiKey" "$GROQ_KEY" --id referral-triage-copilot-api > /dev/null
+unset GROQ_KEY
+```
+
+Then start the app with `Ai__Provider=Groq`. Set `Ai__RecordTo` to a folder to save the responses for replay.
+
 ## Test it
 
 ```sh
-dotnet test --solution Triage.slnx
+# Unit tests
+dotnet test --project tests/Triage.UnitTests
 npm test --prefix src/web
+
+# Integration tests, need Docker
+dotnet test --project tests/Triage.IntegrationTests
 ```
 
 ## Layout
@@ -45,5 +62,6 @@ npm test --prefix src/web
 | `src/Triage.AppHost` | Starts everything for development |
 | `src/web` | React app |
 | `data` | Fictional patients, letters and guidelines |
+| `recordings` | Real model responses for replay |
 | `evals` | Expected answers, kept out of the app |
 | `docs/adr` | Architecture decisions |

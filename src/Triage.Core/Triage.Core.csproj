@@ -3,6 +3,7 @@
     <PackageReference Include="Microsoft.Agents.AI.Workflows" />
     <PackageReference Include="Microsoft.Extensions.AI" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <PackageReference Include="PdfPig" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Prompts/*.md" LogicalName="%(Filename)" />

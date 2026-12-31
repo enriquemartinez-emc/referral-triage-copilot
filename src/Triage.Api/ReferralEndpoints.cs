@@ -21,7 +21,9 @@ public sealed record ReferralSummary(
 public sealed record ReferralDetail(
     ReferralSummary Summary,
     string LetterText,
+    bool HasPdf,
     TriageReview? Review,
+    IReadOnlyList<LocatedCitation> Citations,
     ClinicianDecision? Decision
 );
 
@@ -64,16 +66,26 @@ public static class ReferralEndpoints
             .Referrals.AsNoTracking()
             .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-        return referral is null
-            ? TypedResults.NotFound()
-            : TypedResults.Ok(
-                new ReferralDetail(
-                    Summarize(referral, data),
-                    referral.LetterText,
-                    referral.Review,
-                    referral.Decision
-                )
-            );
+        if (referral is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var words = await db
+            .Pdfs.Where(p => p.ReferralId == id)
+            .Select(p => p.Words)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return TypedResults.Ok(
+            new ReferralDetail(
+                Summarize(referral, data),
+                referral.LetterText,
+                words is not null,
+                referral.Review,
+                CitationLocator.Locate(referral.Review?.Proposal, referral.LetterText, words ?? []),
+                referral.Decision
+            )
+        );
     }
 
     private static async Task<Results<Accepted, NotFound, ProblemHttpResult>> Start(

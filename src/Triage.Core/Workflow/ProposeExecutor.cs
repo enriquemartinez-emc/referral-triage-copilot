@@ -29,6 +29,14 @@ internal sealed class ProposeExecutor(IChatClient chatClient)
         CancellationToken cancellationToken = default
     )
     {
+        if (string.IsNullOrWhiteSpace(message.Text))
+        {
+            return new TriageReview(
+                null,
+                ["The letter has no readable text. It may be a scanned image."]
+            );
+        }
+
         var response = await chatClient.GetResponseAsync(
             [
                 new ChatMessage(ChatRole.System, Prompt),

@@ -52,6 +52,7 @@ public sealed class ReferralEndpointsTests : IDisposable
     [Fact]
     public async Task Letters_saved_before_the_warning_was_stored_are_screened_at_startup()
     {
+        var before = (await ListAsync(_client, "")).Items.Single(r => r.Id == "R-002");
         await using (var connection = new NpgsqlConnection(_database))
         {
             await connection.OpenAsync(Token);
@@ -68,7 +69,8 @@ public sealed class ReferralEndpointsTests : IDisposable
         await using var restarted = new TriageApp(_servers, _database);
         var page = await ListAsync(restarted.CreateClient(), "");
 
-        Assert.Equal("R-002", Assert.Single(page.Items, r => r.Suspicious).Id);
+        Assert.False(before.Suspicious);
+        Assert.True(page.Items.Single(r => r.Id == "R-002").Suspicious);
     }
 
     [Fact]

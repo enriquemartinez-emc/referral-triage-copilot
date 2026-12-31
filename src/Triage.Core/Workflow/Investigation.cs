@@ -14,7 +14,11 @@ public sealed record Lookup(
     string? Query,
     bool Succeeded,
     IReadOnlyList<string> SourceIds
-);
+)
+{
+    /// <summary>Null for lookups that were not run, or were saved before times were kept.</summary>
+    public long? DurationMs { get; init; }
+}
 
 /// <param name="LimitReached">The model was stopped before it said it was done.</param>
 public sealed record Investigation(
@@ -41,7 +45,12 @@ public sealed record TriageRequest(ReferralLetter Letter, PatientIdentity Patien
 }
 
 /// <summary>The letter together with everything found for it.</summary>
-internal sealed record InvestigatedLetter(TriageRequest Request, Investigation Investigation);
+/// <param name="Step">Null when there was no text to work on.</param>
+internal sealed record InvestigatedLetter(
+    TriageRequest Request,
+    Investigation Investigation,
+    TriageStep? Step
+);
 
 /// <summary>The letter together with the checked answer of the model.</summary>
 internal sealed record ProposedLetter(ReferralLetter Letter, TriageReview Review);

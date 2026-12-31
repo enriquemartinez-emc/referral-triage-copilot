@@ -42,6 +42,7 @@ const awaiting = {
     problems: [],
     redFlags: [],
     raisedFrom: null,
+    steps: [],
     investigation: {
       lookups: [
         { title: 'Medicines', query: null, succeeded: true, sourceIds: ['medications'] },
@@ -147,6 +148,36 @@ test('the lookups are listed, and failed ones are marked', async () => {
   const list = await screen.findByRole('region', { name: /what the ai looked up/i });
   expect(list).toHaveTextContent('Medicines');
   expect(list).toHaveTextContent('Test results (failed)');
+});
+
+test('the timeline shows each step, what it cost and what the checks found', async () => {
+  const step = { durationMs: 40, modelCalls: 0, tokens: 0, replayed: false };
+  const steps = [
+    { ...step, kind: 'LookUp', durationMs: 4210, modelCalls: 3, tokens: 5120 },
+    { ...step, kind: 'Propose', durationMs: 2900, modelCalls: 2, tokens: null },
+    { ...step, kind: 'Check' },
+  ];
+  renderAt(
+    '/referrals/R-001',
+    Response.json({ ...awaiting, review: { ...awaiting.review, steps } }),
+  );
+  const timeline = await screen.findByRole('list', { name: 'Timeline' });
+  expect(timeline).toHaveTextContent('4.2 s · 3 AI calls · 5,120 tokens');
+  expect(timeline).toHaveTextContent('Test results (failed)');
+  expect(timeline).toHaveTextContent('2.9 s · 2 AI calls');
+  expect(timeline).toHaveTextContent('The first answer failed the checks. The second one passed.');
+  expect(timeline).toHaveTextContent('under 0.1 s · no AI');
+  expect(timeline).toHaveTextContent('No red flags found.');
+  expect(screen.queryByText(/recorded AI answers/)).toBeNull();
+});
+
+test('replayed answers are marked, because their times mean little', async () => {
+  const steps = [{ kind: 'Propose', durationMs: 1, modelCalls: 1, tokens: 900, replayed: true }];
+  renderAt(
+    '/referrals/R-001',
+    Response.json({ ...awaiting, review: { ...awaiting.review, steps } }),
+  );
+  expect(await screen.findByText(/recorded AI answers/)).toBeInTheDocument();
 });
 
 test('hidden text and instructions to an AI are shown as plain text, and only when present', async () => {

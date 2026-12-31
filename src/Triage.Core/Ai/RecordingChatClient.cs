@@ -21,7 +21,7 @@ public sealed class RecordingChatClient(IChatClient inner, string directory)
         var path = Path.Combine(directory, $"{hash}.json");
         if (File.Exists(path))
         {
-            return ReplayChatClient.Read(path).Response;
+            return Recording.Read(path).Response;
         }
 
         var response = await base.GetResponseAsync(request, options, cancellationToken);

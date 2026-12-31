@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
@@ -40,14 +41,16 @@ internal sealed partial class InvestigateExecutor(
     {
         if (string.IsNullOrWhiteSpace(message.Letter.Text))
         {
-            return new InvestigatedLetter(message, Investigation.Empty);
+            return new InvestigatedLetter(message, Investigation.Empty, null);
         }
 
+        var meter = new StepMeter(TriageStepKind.LookUp);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(limits.Total);
         try
         {
-            return new InvestigatedLetter(message, await InvestigateAsync(message, timeout.Token));
+            var investigation = await InvestigateAsync(message, meter, timeout.Token);
+            return new InvestigatedLetter(message, investigation, meter.Finish());
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -57,6 +60,7 @@ internal sealed partial class InvestigateExecutor(
 
     private async Task<Investigation> InvestigateAsync(
         TriageRequest request,
+        StepMeter meter,
         CancellationToken cancellationToken
     )
     {
@@ -90,6 +94,7 @@ internal sealed partial class InvestigateExecutor(
                 options.Clone(),
                 cancellationToken
             );
+            meter.Add(response);
             var calls = response
                 .Messages.SelectMany(m => m.Contents)
                 .OfType<FunctionCallContent>()
@@ -157,6 +162,7 @@ internal sealed partial class InvestigateExecutor(
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(limits.PerLookup);
+        var started = Stopwatch.GetTimestamp();
         try
         {
             var text = await clinical.CallAsync(call.Name, arguments, timeout.Token);
@@ -164,13 +170,19 @@ internal sealed partial class InvestigateExecutor(
                 call.Name == GuidelineSearch
                     ? ReadGuidelines(text)
                     : [new Source(tool.SourceId, tool.Title, text)];
-            return (new Lookup(tool.Title, query, true, [.. found.Select(f => f.Id)]), found, text);
+            return (Finished(true, [.. found.Select(f => f.Id)]), found, text);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             // The clinician sees which lookup failed, and the model is told not to guess its result.
-            return (new Lookup(tool.Title, query, false, []), [], "The lookup failed.");
+            return (Finished(false, []), [], "The lookup failed.");
         }
+
+        Lookup Finished(bool succeeded, IReadOnlyList<string> sourceIds) =>
+            new(tool.Title, query, succeeded, sourceIds)
+            {
+                DurationMs = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+            };
     }
 
     /// <summary>Splits a search result, so that each guideline can be cited and checked on its own.</summary>

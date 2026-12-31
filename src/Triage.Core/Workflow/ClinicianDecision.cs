@@ -18,6 +18,9 @@ public sealed record TriageReview(TriageProposal? Proposal, IReadOnlyList<string
     /// <summary>What was looked up. Has a default because reviews saved before this step existed lack it.</summary>
     public Investigation Investigation { get; init; } = Investigation.Empty;
 
+    /// <summary>What each step cost, in order. Empty for reviews saved before this was kept.</summary>
+    public IReadOnlyList<TriageStep> Steps { get; init; } = [];
+
     /// <summary>Emergencies found by plain code, whatever the model said.</summary>
     public IReadOnlyList<RedFlag> RedFlags { get; init; } = [];
 

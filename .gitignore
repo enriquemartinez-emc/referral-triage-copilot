@@ -491,3 +491,4 @@ dist/
 TestResults/
 playwright-report/
 test-results/
+models/

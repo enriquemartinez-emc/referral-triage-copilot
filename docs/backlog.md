@@ -66,13 +66,12 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 - [x] Names, patient IDs and full dates of birth are left out
 - [x] Runs from the AppHost and Compose, and is not reachable from outside
 
-**[#19](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/19) Guideline search** (next)
-- [ ] Choose a small embedding model and confirm it fits an 8 GB machine
-- [ ] Ollama runs from the AppHost and Compose
+**[#19](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/19) Guideline search** (built, not fully tested)
+- [x] Choose a small embedding model and confirm it fits an 8 GB machine (266 MB in use while measuring)
 - [ ] Guidelines are split into sections and stored with pgvector
 - [ ] A `search_guidelines` tool returns quotable passages with their source
 - [ ] A test checks that each letter's expected guideline is found
-- [ ] The app still starts, and says so clearly, when Ollama is not available
+- [x] A missing model file stops the server with a message that says how to get it
 
 **[#20](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/20) Investigation step**
 - [ ] The agent chooses its lookups, limited in number and time
@@ -145,4 +144,5 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 - Aspire is for development only; viewers use Compose ([ADR 2](adr/0002-aspire-for-development-only.md)).
 - One model call replaced the planned extract and propose steps. A second step returns in #20, because Groq cannot
   combine tool use and structured output in one call.
+- The search model runs inside the MCP server instead of Ollama ([ADR 3](adr/0003-guideline-search.md)).
 - Live model calls wait until the agent is complete, except for one trial letter in #20.

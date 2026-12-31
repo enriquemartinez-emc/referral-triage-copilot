@@ -1,6 +1,5 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-// The pgvector image is needed later for guideline search.
 var database = builder
     .AddPostgres("postgres")
     .WithImage("pgvector/pgvector", "pg17")
@@ -9,6 +8,8 @@ var database = builder
 
 var clinicalMcp = builder
     .AddDotnetProject("clinical-mcp", "../Triage.ClinicalMcp/Triage.ClinicalMcp.csproj")
+    .WithReference(database)
+    .WaitFor(database)
     .WithHttpHealthCheck("/health");
 
 var api = builder

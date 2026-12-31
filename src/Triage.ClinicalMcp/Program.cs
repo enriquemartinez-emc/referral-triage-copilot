@@ -1,4 +1,6 @@
+using Npgsql;
 using Triage.ClinicalMcp;
+using Triage.ClinicalMcp.Guidelines;
 using Triage.Core.Data;
 using Triage.ServiceDefaults;
 
@@ -8,7 +10,27 @@ builder.AddServiceDefaults();
 builder.Services.AddSingleton(SyntheticData.Load(Path.Combine(AppContext.BaseDirectory, "data")));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CurrentPatient>();
-builder.Services.AddMcpServer().WithHttpTransport().WithTools<ClinicalTools>();
+builder.Services.AddSingleton(services =>
+{
+    var database = new NpgsqlDataSourceBuilder(
+        services.GetRequiredService<IConfiguration>().GetConnectionString("triage")
+    );
+    database.UseVector();
+    return database.Build();
+});
+builder.Services.AddSingleton(services => new TextEmbedder(
+    Path.Combine(
+        services.GetRequiredService<IHostEnvironment>().ContentRootPath,
+        services.GetRequiredService<IConfiguration>()["Guidelines:ModelDirectory"]
+            ?? throw new InvalidOperationException("Guidelines:ModelDirectory is not set.")
+    )
+));
+builder.Services.AddSingleton<GuidelineIndex>();
+builder
+    .Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<ClinicalTools>()
+    .WithTools<GuidelineTools>();
 
 var app = builder.Build();
 
@@ -35,4 +57,5 @@ app.Use(
 // There is no login: only the API may be able to reach this service.
 app.MapMcp($"/patients/{{{CurrentPatient.RouteKey}}}/mcp");
 
-app.Run();
+await app.Services.GetRequiredService<GuidelineIndex>().BuildAsync(CancellationToken.None);
+await app.RunAsync();

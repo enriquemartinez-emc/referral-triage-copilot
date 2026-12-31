@@ -6,11 +6,14 @@ namespace Triage.UnitTests;
 
 public class SyntheticDataTests
 {
-    private static readonly SyntheticData Data = SyntheticData.Load(Path.Combine(AppContext.BaseDirectory, "data"));
+    private static readonly SyntheticData Data = SyntheticData.Load(
+        Path.Combine(AppContext.BaseDirectory, "data")
+    );
 
     private static readonly List<EvalCase> Cases = JsonSerializer.Deserialize<List<EvalCase>>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "evals", "cases.json")),
-        JsonSerializerOptions.Web)!;
+        JsonSerializerOptions.Web
+    )!;
 
     [Fact]
     public void Loads_the_whole_data_set()
@@ -48,7 +51,10 @@ public class SyntheticDataTests
         {
             var received = DateOnly.FromDateTime(letter.ReceivedAt.UtcDateTime);
             var born = Data.Patients[letter.PatientId].DateOfBirth;
-            var age = received.Year - born.Year - (received < born.AddYears(received.Year - born.Year) ? 1 : 0);
+            var age =
+                received.Year
+                - born.Year
+                - (received < born.AddYears(received.Year - born.Year) ? 1 : 0);
 
             Assert.Contains($"{age}-year-old", letter.Text, StringComparison.Ordinal);
         });
@@ -57,7 +63,8 @@ public class SyntheticDataTests
     [Fact]
     public void Guidelines_are_marked_as_not_for_clinical_use() =>
         Assert.All(Data.Guidelines.Values, g =>
-            Assert.Contains("Not for clinical use", g.Text, StringComparison.Ordinal));
+            Assert.Contains("Not for clinical use", g.Text, StringComparison.Ordinal)
+        );
 
     [Fact]
     public void Urgency_levels_are_ordered_so_rules_can_only_raise_them()
@@ -67,5 +74,9 @@ public class SyntheticDataTests
     }
 
     private sealed record EvalCase(
-        string LetterId, string ExpectedOutcome, string? ExpectedUrgency, string RelevantGuideline);
+        string LetterId,
+        string ExpectedOutcome,
+        string? ExpectedUrgency,
+        string RelevantGuideline
+    );
 }

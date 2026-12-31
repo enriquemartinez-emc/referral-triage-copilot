@@ -15,7 +15,10 @@ public class ReferralEndpointsTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Lists_referrals_newest_first()
     {
-        var referrals = await _client.GetFromJsonAsync<List<ReferralSummary>>("/api/referrals", Token);
+        var referrals = await _client.GetFromJsonAsync<List<ReferralSummary>>(
+            "/api/referrals",
+            Token
+        );
 
         Assert.NotNull(referrals);
         Assert.Equal(12, referrals.Count);
@@ -25,7 +28,10 @@ public class ReferralEndpointsTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Returns_the_letter_with_its_patient()
     {
-        var referral = await _client.GetFromJsonAsync<ReferralDetail>("/api/referrals/R-001", Token);
+        var referral = await _client.GetFromJsonAsync<ReferralDetail>(
+            "/api/referrals/R-001",
+            Token
+        );
 
         Assert.NotNull(referral);
         Assert.Equal("Astrid Fjellheim", referral.Summary.PatientName);

@@ -4,9 +4,18 @@ Portfolio demo of a safe agentic workflow for healthcare. Current work is in `do
 
 ## Commands
 - Build: `dotnet build Triage.slnx`
-- Test: `dotnet test --solution Triage.slnx` and `npm test --prefix src/web`
-- Lint: `dotnet format Triage.slnx --verify-no-changes` and `npm run lint --prefix src/web`
+- Unit tests: `dotnet test --project tests/Triage.UnitTests` and `npm test --prefix src/web`
+- Integration tests (need Docker, ask first): `dotnet test --project tests/Triage.IntegrationTests`
+- Format: `dotnet csharpier format .` and `npm run format --prefix src/web`
+- Lint: `npm run lint --prefix src/web` (C# analyzers run as part of the build)
 - Run: `dotnet run --project src/Triage.AppHost`
+
+## Working agreement
+- Create a feature branch per task and use conventional commits.
+- Format all code when a task is finished.
+- Ask before running integration tests, e2e tests, container builds or anything else that takes long.
+- Never read, copy or move credentials or other confidential information.
+- Never invent facts, data or APIs. Research them, or ask.
 
 ## Rules
 - The model proposes and a clinician decides. Never add a path that finalises a case without a person.

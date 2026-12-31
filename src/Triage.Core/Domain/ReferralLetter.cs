@@ -6,4 +6,5 @@ public sealed record ReferralLetter(
     string Subject,
     string From,
     DateTimeOffset ReceivedAt,
-    string Text);
+    string Text
+);

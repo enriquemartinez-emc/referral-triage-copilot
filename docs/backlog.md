@@ -73,15 +73,15 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 - [x] A test checks that each letter's expected guideline is found
 - [x] A missing model file stops the server with a message that says how to get it
 
-**[#20](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/20) Investigation step** (built, waiting for integration tests and one live letter)
+**[#20](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/20) Investigation step** (built, not yet tried with the real model)
 - [x] The agent chooses its lookups, limited in number and time
 - [x] The proposal can quote the letter, the record and the guidelines, and every quote is checked
 - [x] The screen shows which source each quote comes from
 - [x] The screen lists the lookups the agent made, including failed ones
-- [ ] Lookups reach the real clinical MCP server (integration test)
+- [x] Lookups reach the real clinical MCP server (integration test)
 - [x] Tested with scripted answers
-- [ ] One letter tried live
-- [ ] R-001 is recorded again, because the prompt changes
+
+The real model is tried in M5, when all letters are recorded. Until then, replay mode has no answers.
 
 **[#21](https://github.com/enriquemartinez-emc/referral-triage-copilot/issues/21) Local model option**
 - [ ] An Ollama provider can be chosen by configuration
@@ -123,6 +123,7 @@ A box is ticked only when the item is built and tested. Steps for M4 to M6 may c
 - [ ] Reports missed emergencies, urgency agreement, valid quotes and successful attacks
 
 **Record real responses**
+- [ ] Check that the agent's lookups work with the real model and stay within Groq's rate limit
 - [ ] Run all cases once against Groq and publish the results, including failures
 - [ ] Fix what fails, and record again only what changed
 

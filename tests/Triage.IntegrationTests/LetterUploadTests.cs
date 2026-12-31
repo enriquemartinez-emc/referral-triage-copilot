@@ -17,7 +17,11 @@ public sealed class LetterUploadTests : IDisposable
 
     public LetterUploadTests(PostgresServer postgres)
     {
-        _app = new TriageApp(postgres, postgres.NewDatabase());
+        _app = new TriageApp(
+            postgres,
+            postgres.NewDatabase(),
+            new ScriptedModel("have an ECG machine")
+        );
         _client = _app.CreateClient();
     }
 
@@ -26,7 +30,7 @@ public sealed class LetterUploadTests : IDisposable
     public void Dispose() => _app.Dispose();
 
     [Fact]
-    public async Task An_uploaded_pdf_is_triaged_from_the_recording_with_citations_on_the_page()
+    public async Task An_uploaded_pdf_is_triaged_with_citations_on_the_page()
     {
         var url = await AddAsync(Form(pdf: SamplePdf));
 

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -73,7 +74,7 @@ public sealed class ClinicalMcpTests : IDisposable
     {
         var response = await _server
             .CreateClient()
-            .PostAsync("/patients/DEMO-999/mcp", new StringContent("{}"), Token);
+            .PostAsync("/patients/DEMO-999/mcp", JsonContent.Create(new { }), Token);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
